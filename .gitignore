@@ -38,9 +38,12 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
-# Planning/docs — keep out of commits (README.md is excluded from this rule)
+# Keep private planning notes out of commits. Allow public project documents.
 *.md
 !README.md
+!/CONTRIBUTING.md
+!/SECURITY.md
+!/.github/PULL_REQUEST_TEMPLATE.md
 
 # Logs
 *.log

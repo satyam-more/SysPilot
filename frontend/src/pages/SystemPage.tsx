@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import HealthSnapshot, { Pulse } from "./HealthSnapshot";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { sysAPI } from "../api/client";
@@ -59,10 +60,13 @@ export default function SystemPage({ onOpenSettings }: { onOpenSettings?: () => 
     return loaded.length ? loaded : [makeSession()];
   });
   const [activeId, setActiveId] = useState<string>(() => {
-    const saved = localStorage.getItem(ACTIVE_KEY);
-    const loaded = loadSessions();
-    if (saved && loaded.some((s) => s.id === saved)) return saved;
-    return loaded[0]?.id ?? "";
+    try {
+      const saved = localStorage.getItem(ACTIVE_KEY);
+      if (saved && sessions.some((s) => s.id === saved)) return saved;
+    } catch {
+      // An isolated browser may disable persistent storage.
+    }
+    return sessions[0].id;
   });
 
   // Ensure activeId always points at an existing session.
@@ -83,7 +87,11 @@ export default function SystemPage({ onOpenSettings }: { onOpenSettings?: () => 
   }, [sessions]);
 
   useEffect(() => {
-    if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
+    try {
+      if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
+    } catch {
+      // Chat still works in memory when storage is unavailable.
+    }
   }, [activeId]);
 
   // Patch the turns of the active session.
@@ -123,8 +131,8 @@ export default function SystemPage({ onOpenSettings }: { onOpenSettings?: () => 
     });
   };
 
-  const submit = async () => {
-    const q = question.trim();
+  const submit = async (text = question) => {
+    const q = text.trim();
     if (!q || busy) return;
     const id = Date.now();
     const isFirst = turns.length === 0;
@@ -139,9 +147,10 @@ export default function SystemPage({ onOpenSettings }: { onOpenSettings?: () => 
     // Build conversation history from completed turns so the agent has context.
     const history = turns
       .filter((t) => t.answer)
+      .slice(-6)
       .flatMap((t) => [
-        { role: "user" as const, content: t.question },
-        { role: "assistant" as const, content: t.answer as string },
+        { role: "user" as const, content: Array.from(t.question).slice(0, 4000).join("") },
+        { role: "assistant" as const, content: Array.from(t.answer!).slice(0, 4000).join("") },
       ]);
     try {
       const r = await sysAPI.ask(q, history);
@@ -152,7 +161,8 @@ export default function SystemPage({ onOpenSettings }: { onOpenSettings?: () => 
         loading: false,
       });
     } catch (err: any) {
-      update(id, { error: err.response?.data?.detail ?? "Request failed.", loading: false });
+      const detail = err.response?.data?.detail;
+      update(id, { error: typeof detail === "string" ? detail : "Could not send this question. Please try again.", loading: false });
     } finally {
       setBusy(false);
     }
@@ -180,16 +190,12 @@ export default function SystemPage({ onOpenSettings }: { onOpenSettings?: () => 
     "How do I free up space?",
   ];
 
-  const ask = (q: string) => {
-    setQuestion(q);
-    setTimeout(() => submit(), 0);
-  };
-
   return (
     <div className="cgpt-layout">
       <aside className="cgpt-sidebar">
-        <button className="cgpt-newchat" onClick={newChat}>
-          <span className="cgpt-plus">+</span> New chat
+        <div className="pilot-brand"><Pulse/><span>SysPilot</span></div>
+        <button className="cgpt-newchat" aria-label="New chat" onClick={newChat}>
+          <span className="cgpt-plus">+</span><span className="button-name">New chat</span>
         </button>
         <div className="cgpt-session-list">
           {sessions.map((s) => (
@@ -198,7 +204,7 @@ export default function SystemPage({ onOpenSettings }: { onOpenSettings?: () => 
               className={`cgpt-session ${s.id === active?.id ? "active" : ""}`}
               onClick={() => selectChat(s.id)}
             >
-              <span className="cgpt-session-icon">💬</span>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 4h16v13H9l-5 4Z"/></svg>
               <span className="cgpt-session-title">{s.title}</span>
               <button
                 className="cgpt-session-del"
@@ -211,26 +217,27 @@ export default function SystemPage({ onOpenSettings }: { onOpenSettings?: () => 
           ))}
         </div>
         <div className="cgpt-sidebar-foot">
-          <button className="cgpt-settings-btn" onClick={onOpenSettings}>
-            <span>⚙</span> Settings
+          <button className="cgpt-settings-btn" aria-label="Settings" onClick={onOpenSettings}>
+            <span aria-hidden="true">⚙</span><span className="button-name">Settings</span>
           </button>
-          <div className="cgpt-brand">SysPilot</div>
         </div>
       </aside>
 
       <div className="chat">
       {turns.length === 0 ? (
         <div className="welcome">
-          <div className="welcome-icon">🩺</div>
-          <h2>How can I help with your computer?</h2>
-          <p>Ask in plain words — I'll check your system and explain it simply. Nothing changes without your approval.</p>
+          <h1>How is your computer running?</h1>
+          <p className="intro">Check resource usage locally or ask the assistant a question.</p>
+          <HealthSnapshot />
+          <h2 className="question-title">Ask the assistant</h2>
           <div className="suggestions">
             {SUGGESTIONS.map((s) => (
-              <button key={s} className="suggestion-chip" onClick={() => ask(s)}>
+              <button key={s} className="suggestion-chip" onClick={() => submit(s)}>
                 {s}
               </button>
             ))}
           </div>
+          <p className="question-note">Chat uses a configured provider. The snapshot stays on this computer.</p>
         </div>
       ) : (
         <div className="chat-thread">
@@ -242,7 +249,7 @@ export default function SystemPage({ onOpenSettings }: { onOpenSettings?: () => 
               </div>
 
               <div className="msg msg-assistant">
-                <div className="msg-avatar bot">🩺</div>
+                <div className="msg-avatar bot"><Pulse /></div>
                 <div className="msg-content">
                   {turn.loading && (
                     <div className="msg-bubble bot">
@@ -277,11 +284,13 @@ export default function SystemPage({ onOpenSettings }: { onOpenSettings?: () => 
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
+          aria-label="Ask about your computer"
+          maxLength={1000}
           placeholder="Ask about your computer…"
           rows={1}
           disabled={busy}
         />
-        <button className="composer-send" onClick={submit} disabled={busy || !question.trim()} aria-label="Send">
+        <button className="composer-send" onClick={() => submit()} disabled={busy || !question.trim()} aria-label="Send">
           {busy ? "…" : "↑"}
         </button>
       </div>

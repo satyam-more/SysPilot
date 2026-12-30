@@ -10,7 +10,7 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -50,13 +50,8 @@ async def lifespan(app: FastAPI):
 
     # Initialise auth (writes shell token file)
     init_auth()
-    token = get_session_token()
     logger.info("Session token generated (in-memory only).")
     logger.info("Shell token written to ~/.config/syspilot/shell_token")
-    # Print token to console for development — in production this would be
-    # injected into the served HTML via <meta name="tb-session">.
-    print(f"\n[SysPilot] Session token: {token}\n")
-
     # Register the filesystem collector with the privacy controller so it
     # halts on privacy activation, then start it (watches configured dirs).
     privacy_controller.register_collector(
@@ -92,7 +87,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="SysPilot",
-    description="Local AI memory assistant API",
+    description="Linux system health and troubleshooting API",
     version="0.1.0",
     lifespan=lifespan,
 )
@@ -124,12 +119,13 @@ app.mount("/mcp-server", _mcp_app)
 
 
 @app.get("/api/dev-token")
-def dev_token() -> dict:
+def dev_token(response: Response) -> dict:
     """
     Dev-only endpoint: returns the session token for the Vite dev server.
     In the desktop/production build, the token is injected via the
     <meta name="tb-session"> tag in the served index.html instead.
     """
+    response.headers["Cache-Control"] = "no-store"
     return {"token": get_session_token()}
 
 
@@ -165,7 +161,7 @@ def _serve_index() -> HTMLResponse:
             'name="tb-session" content=""',
             f'name="tb-session" content="{token}"',
         )
-    return HTMLResponse(content=html)
+    return HTMLResponse(content=html, headers={"Cache-Control": "no-store"})
 
 
 if _FRONTEND_DIST.exists():

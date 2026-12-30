@@ -1,0 +1,86 @@
+.pilot-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 6px 22px;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -.6px;
+}
+.cgpt-layout .chat { min-width: 0; height: 100%; }
+.cgpt-layout .composer { flex-shrink: 0; }
+.cgpt-layout .composer textarea { min-width: 0; }
+.cgpt-layout .chat .welcome {
+  overflow-y: auto;
+  min-height: 0;
+  padding: 18px 1px;
+  text-align: left;
+}
+.welcome h1 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -.8px; line-height: 1.2; }
+.welcome .intro { margin: 8px 0 24px; color: #aeb7c6; }
+.snapshot {
+  padding: clamp(16px, 2vw, 24px);
+  border-radius: 18px;
+  border: 1px solid #314446;
+  background: linear-gradient(120deg, #152529, #171d27 80%);
+}
+.snapshot-head, .snapshot-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.snapshot-head h2 { margin: 0; font-size: 18px; }
+.snapshot-head p, .snapshot-note, .usage-meter > span { font-size: 13px; color: #b2bfcc; margin: 0; }
+.snapshot-head p { margin-top: 3px; }
+.snapshot-head button {
+  font-weight: 600;
+  color: #0c2822;
+  background: #62dfc1;
+  min-height: 40px;
+}
+.snapshot-head button:hover { background: #91f3da; }
+.snapshot [role=alert] { margin: 16px 0 0; color: #ffc1a8; }
+.usage-grid {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 12px;
+  margin-block: 20px 14px;
+}
+.usage-meter { padding: 16px; border-radius: 12px; background: #0e141dc9; border: 1px solid #29333e; }
+.usage-meter h3 { font-size: 14px; font-weight: 500; color: #c8d1dc; }
+.usage-meter strong { display: block; font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.usage-meter small { margin-left: 3px; font-size: 18px; color: #aeb8c9; }
+.usage-meter > div { margin: 7px 0 10px; border-radius: 3px; height: 6px; background: #293341; }
+.usage-meter > div span { display: block; height: 100%; border-radius: inherit; background: #5fddbc; }
+.usage-meter:nth-child(2) > div span { background: #75afff; }
+.usage-meter:nth-child(3) > div span { background: #b39bfb; }
+.welcome .question-title { font-size: 16px; margin: 26px 0 10px; }
+.welcome .question-note { color: #aab5c5; font-size: 13px; margin: 12px 0 0; }
+.cgpt-session-del:focus-visible { opacity: 1; }
+.cgpt-layout button:focus-visible, .composer:focus-within { outline: 2px solid #70d8ff; outline-offset: 2px; }
+@media (max-width: 720px) {
+  .pilot-brand { justify-content: center; }
+  .pilot-brand span, .cgpt-newchat .button-name, .cgpt-settings-btn .button-name { display: none; }
+  .cgpt-layout .chat .welcome { padding: 6px 2px 12px; }
+  .usage-grid, .welcome .suggestions { grid-template-columns: minmax(0,1fr); }
+  .usage-meter { padding: 12px; }
+  .usage-meter h3 { float: left; line-height: 30px; }
+  .usage-meter strong { font-size: 20px; text-align: right; }
+  .snapshot-head button { width: 100%; }
+}
+.key-disclosure { color: #b2bfcc; font-size: 13px; margin: 12px 0; }
+.settings-shell .form-row label { min-width: 84px; }
+.settings-shell .form-row > :is(input,select) { min-width: 0; min-height: 40px; }
+.settings-shell .card > p { line-height: 1.6; }
+@media (max-width: 520px) {
+  .settings-shell .form-row { align-items: stretch; flex-direction: column; }
+}
+.composer textarea { font-family: inherit; }
+.settings-shell .form-row label { color: #b2bfcc; }
+.settings-shell .status-badge.offline { background: #242d3c; color: #c3cfe3; }
+@media (max-width: 480px) {
+  .cgpt-layout .chat { padding-inline: 10px; }
+  .cgpt-layout .composer textarea { font-size: 14px; }
+}

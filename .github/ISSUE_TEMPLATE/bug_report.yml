@@ -1,0 +1,39 @@
+name: Bug report
+description: Report a reproducible problem in SysPilot
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a security problem, follow [SECURITY.md](https://github.com/satyam-more/SysPilot/blob/main/SECURITY.md).
+        Please remove keys, tokens, personal paths and identifying details from examples.
+  - type: dropdown
+    id: interface
+    attributes:
+      label: Where did the problem occur?
+      options:
+        - Browser app
+        - Desktop window
+        - Read-only MCP over stdio
+        - Full MCP over HTTP
+        - Installation or tests
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Linux distribution, SysPilot version or commit, and relevant runtime versions
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it with sample data?
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you expect, and what happened instead?
+    validations:
+      required: true

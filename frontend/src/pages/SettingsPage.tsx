@@ -58,15 +58,15 @@ function ModelModeSection({
     <div className="card">
       <h2>AI Model</h2>
       <p style={{ marginBottom: 14, color: "var(--text-muted)" }}>
-        The assistant uses a free cloud AI model (Groq) to understand your
-        requests and explain your system in plain language. Add your API key
-        below to get started.
+        System snapshots run locally without a key. For chat, connect Groq or
+        OpenAI. The provider can receive your questions, recent conversation
+        and diagnostic results. Provider fees may apply.
       </p>
 
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span className={`status-badge ${connected ? "online" : "offline"}`}>
           <span className="status-dot" />
-          {connected ? "Ready" : "Not configured"}
+          {connected ? "Ready" : "No cloud key"}
         </span>
         {status?.model && connected && (
           <span style={{ color: "var(--text-muted)", fontSize: 13 }}>
@@ -186,8 +186,8 @@ function ApiKeySection({
       ) : (
         <>
           <div className="form-row">
-            <label>Provider</label>
-            <select
+            <label htmlFor="model-provider">Provider</label>
+            <select id="model-provider"
               value={provider}
               onChange={(e) => {
                 const p = e.target.value;
@@ -195,27 +195,29 @@ function ApiKeySection({
                 setModel(PROVIDER_MODELS[p][0]);
               }}
             >
-              <option value="groq">Groq (free)</option>
+              <option value="groq">Groq</option>
               <option value="openai">OpenAI</option>
             </select>
           </div>
           <div className="form-row">
-            <label>Model</label>
-            <select value={model} onChange={(e) => setModel(e.target.value)}>
+            <label htmlFor="chat-model">Model</label>
+            <select id="chat-model" value={model} onChange={(e) => setModel(e.target.value)}>
               {PROVIDER_MODELS[provider].map((m) => (
                 <option key={m} value={m}>{m}</option>
               ))}
             </select>
           </div>
           <div className="form-row">
-            <label>API Key</label>
-            <input
+            <label htmlFor="provider-api-key">API Key</label>
+            <input id="provider-api-key"
+              autoComplete="off"
               type="password"
               value={key}
               onChange={(e) => setKey(e.target.value)}
               placeholder={provider === "groq" ? "gsk_..." : "sk-..."}
             />
           </div>
+          <p className="key-disclosure">Saving a key sends a connection test to the selected provider.</p>
           <div className="form-actions">
             <button className="btn-primary" disabled={saving || !key.trim()} onClick={saveKey}>
               {saving ? "Saving..." : "Save Key"}

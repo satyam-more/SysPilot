@@ -1,31 +1,7 @@
-# SysPilot — pinned production dependencies
-# Generated: 2026-10-17 | Python 3.14.4
-
-# Web framework
-fastapi==0.143.3
-uvicorn[standard]==0.54.0
-
-# Data validation
-pydantic==2.14.1
-
-# HTTP client (for provider API calls)
-httpx==0.28.1
-
-# OS secret store
-keyring==25.7.0
-
-# Filesystem watcher
-watchdog==6.0.0
-
-# Document parsing
-python-docx==1.2.0
+-r requirements-web.txt
 
 # Desktop shell (native window via Qt6 WebEngine)
 pywebview==6.2.1
 qtpy==2.4.3
 PyQt6==6.11.0
 PyQt6-WebEngine==6.11.0
-
-# MCP server (Streamable HTTP) for Alexa+ integration
-mcp==2.3.0
-psutil==7.2.2

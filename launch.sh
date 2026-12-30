@@ -11,7 +11,7 @@
 set -e
 
 # Resolve the directory this script lives in, so it works from anywhere.
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 cd "$SCRIPT_DIR"
 
 VENV_PY="$SCRIPT_DIR/.venv/bin/python"
@@ -24,6 +24,8 @@ if [ ! -x "$VENV_PY" ]; then
     echo "Creating Python virtual environment..."
     python3 -m venv .venv
     "$VENV_PIP" install --upgrade pip
+fi
+if ! "$VENV_PY" -c "import webview, qtpy, PyQt6.QtWebEngineWidgets" 2>/dev/null; then
     "$VENV_PIP" install -r requirements.txt
 fi
 
@@ -31,7 +33,7 @@ fi
 if [ ! -f "$SCRIPT_DIR/frontend/dist/index.html" ]; then
     echo "Building frontend (first run)..."
     if command -v npm >/dev/null 2>&1; then
-        (cd frontend && npm install && npm run build)
+        (cd frontend && npm ci && npm run build)
     else
         echo "ERROR: npm is not installed. Install Node.js, then run this again." >&2
         read -rp "Press Enter to close..."

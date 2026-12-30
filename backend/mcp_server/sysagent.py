@@ -159,8 +159,8 @@ async def _call_model(messages: list[dict]) -> dict:
         return {
             "kind": "text",
             "text": (
-                "Please add your free Groq API key in Settings to start using "
-                "the assistant."
+                "For chat, connect Groq or OpenAI in Settings. For a local check without a key, "
+                "open New chat and choose Check this computer."
             ),
             "_provider": "none",
         }
@@ -277,7 +277,7 @@ async def run_system_agent(question: str, history: list[dict] | None = None) -> 
         if name == "propose_action" and isinstance(out, dict) and out.get("pending_id"):
             cmd = out.get("command", "")
             return {
-                "answer": f"I can run this for you: `{cmd}`. Review it below and click Run it to proceed.",
+                "answer": f"I can run this for you: `{cmd}`. Review the command and select Allow to proceed.",
                 "tool_calls": tool_log + [{"tool": name, "input": args, "result_preview": ""}],
                 "pending_action": {
                     "pending_id": out["pending_id"],

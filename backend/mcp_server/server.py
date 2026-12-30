@@ -5,13 +5,11 @@ A self-hosted MCP server (Streamable HTTP, spec 2025-11-25) that exposes
 system-diagnostic and guided-fix tools. Designed to be invoked by Alexa+ via
 an MCP add-on, or by any MCP client / our own web front end.
 
-Transport: Streamable HTTP at /mcp (required by Alexa+).
-Safety model: read-only diagnostics run freely; any action is proposed with a
-numbered fix guide and gated behind explicit human confirmation — never
-executed autonomously.
+The full server includes confirmation tools. Clients must enforce human
+review. Use backend.mcp_server.snapshot for aggregate readings over stdio.
 
 Run standalone (for MCP Inspector testing):
-    .venv/bin/python -m backend.mcp_server.server
+    .venv/bin/python -m backend.mcp_server.standalone
 """
 
 import logging
@@ -37,7 +35,7 @@ mcp = MCPServer(
 def get_mcp_app(path: str = "/mcp"):
     """
     Return the Streamable HTTP Starlette app to mount into FastAPI.
-    Alexa+ connects to this endpoint.
+    Local clients can connect to this endpoint.
     """
     return mcp.streamable_http_app(streamable_http_path=path)
 

@@ -179,7 +179,15 @@ export interface HistoryTurn {
   content: string;
 }
 
+export interface SystemHealth {
+  cpu: { percent: number; cores: number | null };
+  memory: { percent: number; available_mb: number };
+  disk: { percent: number; free_gb: number };
+  uptime_hours: number;
+}
+
 export const sysAPI = {
+  health: () => api.get<SystemHealth>("/api/sys/health", { timeout: 10000 }),
   ask: (question: string, history: HistoryTurn[] = []) =>
     api.post<SysAskResponse>("/api/sys/ask", { question, history }),
   confirm: (pending_id: string, question = "") =>
