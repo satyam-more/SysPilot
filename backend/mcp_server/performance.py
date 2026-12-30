@@ -102,6 +102,12 @@ def get_cgroup_throttling():
     return _counters(path, ("nr_periods", "nr_throttled", "throttled_usec"))
 
 
+@_tool
+def get_process_wait_states():
+    """Instantaneous Linux runnable and I/O-blocked task counts."""
+    return _counters("/proc/stat", ("procs_running", "procs_blocked"))
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

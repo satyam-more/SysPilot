@@ -25,3 +25,8 @@ least one task stalled. Full means all non-idle tasks stalled.
   and microseconds at the visible cgroup v2 mount root. This can differ
   from the caller's group. Missing CPU controller counters (common at
   the host root) return invalid_or_oversized. Compare samples over time.
+- `get_process_wait_states` reports runnable and I/O-blocked tasks from
+  /proc/stat. Counts are instantaneous and exclude other wait types.
+  Large systems may exceed the size limit. No PID or task name is returned.
+
+None of these metrics establishes a cause or identifies malware.

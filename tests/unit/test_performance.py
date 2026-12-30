@@ -19,6 +19,10 @@ CASES = {
         "usage_usec 999\nnr_periods 12\nnr_throttled 2\nthrottled_usec 11\n",
         {"nr_periods": 12, "nr_throttled": 2, "throttled_usec": 11},
     ),
+    "get_process_wait_states": (
+        "/proc/stat", "cpu 22 33\nprocs_running 12\nprocs_blocked 3\n",
+        {"procs_running": 12, "procs_blocked": 3},
+    ),
 }
 
 
