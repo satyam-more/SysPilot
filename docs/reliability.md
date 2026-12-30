@@ -19,3 +19,7 @@ cause, prove malware or guarantee service health.
 - `get_oom_kills` reads vmstat (64 KiB). The cumulative count may include
   cgroup events. It gives no victim identities or timestamps. Compare
   samples within a boot. Absent counters return unavailable.
+- `get_time_sync_marker` checks only the file type of the standard systemd
+  timesync synchronized marker. Presence suggests a sync event this boot.
+  It cannot verify current accuracy or freshness. A missing marker returns
+  unavailable, including systems using other time services.

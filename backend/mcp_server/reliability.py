@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import stat
 import sys
 from functools import wraps
 
@@ -62,6 +63,15 @@ def get_oom_kills():
         raise OSError
     count, = matches
     return {"oom_kills": count}
+
+
+@_tool
+def get_time_sync_marker():
+    """Check for a systemd time synchronization marker, without querying a server."""
+    info = os.lstat("/run/systemd/timesync/synchronized")
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError
+    return {"marker_present": True}
 
 
 def main(argv):

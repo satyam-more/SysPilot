@@ -14,6 +14,7 @@ CASES = {
     "get_oom_kills": (
         {"/proc/vmstat": b"PRIVATE 123\n\noom_kill 2\n"}, dict(oom_kills=2),
     ),
+    "get_time_sync_marker": ({}, dict(marker_present=True)),
 }
 
 
@@ -91,3 +92,10 @@ def test_invalid_oom(fake, data):
 def test_no_counter(fake):
     rel.open.return_value = io.BytesIO(b"PRIVATE 1")
     assert rel.get_oom_kills() == {"status": "unavailable"}
+
+
+@pytest.mark.parametrize("mode", [0o120777, 0o040755, 0o010600])
+def test_nonregular_marker(fake, mode):
+    fake.lstat.return_value.st_mode = mode
+    assert rel.get_time_sync_marker() == {"status": "invalid_or_oversized"}
+    rel.open.assert_not_called()
