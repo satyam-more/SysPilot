@@ -1,0 +1,74 @@
+"""Local, aggregate Linux hardware checks on trusted kernel mounts."""
+import json
+import os
+import re
+import sys
+from functools import wraps
+
+TOOLS = {}
+FLAGS = os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW
+
+
+def _tool(fn):
+    @wraps(fn)
+    def checked():
+        try:
+            return {"status": "ok", **fn()}
+        except PermissionError:
+            return {"status": "permission_denied"}
+        except OSError:
+            return {"status": "unavailable"}
+        except ValueError:
+            return {"status": "invalid_or_oversized"}
+
+    TOOLS[fn.__name__] = checked
+    return checked
+
+
+def _read(path, limit):
+    with open(path, "rb", opener=lambda p, _: os.open(p, FLAGS)) as stream:
+        data = stream.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError
+    return data.decode("ascii")
+
+
+def _entries(root, pattern):
+    # sysfs device entries are kernel-managed symlinks.
+    with os.scandir(root) as entries:
+        for index, entry in enumerate(entries):
+            if index >= 512:
+                raise ValueError
+            if re.fullmatch(pattern, entry.name):
+                yield root + "/" + entry.name
+
+
+@_tool
+def get_pci_binding():
+    """Count PCI functions with and without a reported bound driver."""
+    bound = missing = 0
+    for device in _entries("/sys/bus/pci/devices", r"[a-f0-9]{4,8}:[a-f0-9]{2}:[a-f0-9]{2}\.[0-7]"):
+        lines = _read(device + "/uevent", 4096).splitlines()
+        if "PCI_SLOT_NAME=" + device.rsplit("/", 1)[1] not in lines:
+            raise ValueError
+        drivers = [line for line in lines if line.startswith("DRIVER=")]
+        if drivers:
+            if len(drivers) != 1 or not drivers[0][7:].strip():
+                raise ValueError
+            bound += 1
+        else:
+            missing += 1
+    return {"bound": bound, "no_driver_reported": missing}
+
+
+def main(argv):
+    if len(argv) != 1 or argv[0] not in TOOLS:
+        print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
+        return 2
+    result = TOOLS[argv[0]]()
+    print(json.dumps(result, sort_keys=True))
+    return 0 if result["status"] == "ok" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
