@@ -1,6 +1,6 @@
-# SysPilot Linux snapshot · v0.1.0-alpha.1
+# SysPilot Linux snapshot · v0.1.0-alpha.2
 
-**This preview supports only read-only MCP over stdio.** Get CPU, memory and root disk usage percentages and uptime in hours without an AI key or a listening port. Use a trusted client on your own Linux machine. A client can forward results to a provider.
+**This preview supports a read-only terminal command and read-only MCP over stdio.** Get CPU, memory and root disk usage percentages and uptime in hours without an AI key or a listening port. Use a trusted client on your own Linux machine. A client can forward results to a provider.
 
 ## Install and verify
 
@@ -9,6 +9,14 @@ Extract the release archive into a new directory. From its root on Linux with Py
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-snapshot.txt
+.venv/bin/python -m backend.snapshot_cli
+```
+
+The command prints one snapshot and exits. For scripts, run `.venv/bin/python -m backend.snapshot_cli --json --warn-at 90`. Exit 1 means a usage reading reached the threshold. Warnings go to standard error. See the [CLI guide](docs/snapshot-cli/README.md) for all exit codes.
+
+## Optional MCP setup
+
+```bash
 .venv/bin/python scripts/check_mcp.py --snapshot
 ```
 
