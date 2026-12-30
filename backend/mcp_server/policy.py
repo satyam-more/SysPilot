@@ -57,6 +57,17 @@ def get_selinux_policy():
     })
 
 
+@_tool
+def get_yama_policy():
+    """Report the visible Yama attach policy without changing it."""
+    return _policy("/proc/sys/kernel/yama/ptrace_scope", {
+        "0": "classic",
+        "1": "restricted",
+        "2": "admin_only",
+        "3": "no_attach",
+    })
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

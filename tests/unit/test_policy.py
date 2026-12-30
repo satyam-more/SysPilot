@@ -21,6 +21,12 @@ CASES = {
         "0": "permissive",
         "1": "enforcing",
     }),
+    "get_yama_policy": ("/proc/sys/kernel/yama/ptrace_scope", {
+        "0": "classic",
+        "1": "restricted",
+        "2": "admin_only",
+        "3": "no_attach",
+    }),
 }
 
 
