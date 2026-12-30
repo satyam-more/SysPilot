@@ -1,5 +1,7 @@
 # SysPilot
 
+**[Try the interactive web demo](https://syspilot-demo.pages.dev)** — explore example questions about RAM-heavy processes, suspicious process activity, graphics drivers, kernel warnings, and slow boot services. The demo uses synthetic Linux diagnostic data and scripted explanations, not live AI or device access. No API key is required to try it.
+
 **[Download the Linux preview · v0.1.0-alpha.2](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.2)**
 
 Check CPU, memory, root disk usage and uptime from the terminal or a read-only MCP client over stdio. Both paths run locally without an AI key. A connected client may forward readings to an external provider.
