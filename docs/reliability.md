@@ -26,3 +26,7 @@ cause, prove malware or guarantee service health.
 - `get_suspend_outcomes` reads the success and fail suspend_stats counters
   (32 bytes each). Separate reads may race with a suspend. Failures do
   not identify a device or describe wake quality.
+- `get_pcm_endpoints` counts ALSA PCM rows advertising playback or
+  capture (64 KiB). Duplex entries contribute to both counts. Device
+  labels are discarded. No audio is recorded or played. This does not
+  test routing, volume, application access or user audio services.

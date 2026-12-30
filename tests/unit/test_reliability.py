@@ -19,6 +19,10 @@ CASES = {
         {"/sys/power/suspend_stats/success": b"3\n", "/sys/power/suspend_stats/fail": b"0\n"},
         dict(success=3, failed=0),
     ),
+    "get_pcm_endpoints": (
+        {"/proc/asound/pcm": b"00-00: PRIVATE : playback 2 : capture 1\n01-03: PRIVATE : playback 1\n"},
+        dict(pcm_entries=2, playback_entries=2, capture_entries=1),
+    ),
 }
 
 
@@ -108,3 +112,19 @@ def test_nonregular_marker(fake, mode):
 def test_incomplete_suspend(fake):
     rel.open.side_effect = [io.BytesIO(b"22"), PermissionError("PRIVATE")]
     assert rel.get_suspend_outcomes() == {"status": "permission_denied"}
+
+
+@pytest.mark.parametrize("data", [
+    b"PRIVATE", b"01-02: PRIVATE", b"00-00: x : playback 1 : playback 1",
+    b"01-02: x : capture 0", b"01-02: x : capture -1",
+])
+def test_bad_audio(fake, data):
+    rel.open.return_value = io.BytesIO(data)
+    assert rel.get_pcm_endpoints() == {"status": "invalid_or_oversized"}
+
+
+def test_empty_pcm(fake):
+    rel.open.return_value = io.BytesIO(b"")
+    assert rel.get_pcm_endpoints() == {
+        "status": "ok", "pcm_entries": 0, "playback_entries": 0, "capture_entries": 0,
+    }

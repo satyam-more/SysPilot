@@ -82,6 +82,31 @@ def get_suspend_outcomes():
     return {"success": _count(success.strip()), "failed": _count(failed.strip())}
 
 
+@_tool
+def get_pcm_endpoints():
+    """Count ALSA PCM entries advertising playback or capture substreams."""
+    playback = capture = 0
+    rows = _read("/proc/asound/pcm", 65536).splitlines()
+    for row in rows:
+        if not re.match(r"^[0-9]+-[0-9]+:", row):
+            raise ValueError
+        fields = row.split(" : ")
+        modes = set()
+        for field in reversed(fields):
+            match = re.fullmatch(r"(playback|capture) ([0-9]+)", field.strip())
+            if not match:
+                break
+            mode, amount = match.groups()
+            if mode in modes or not _count(amount):
+                raise ValueError
+            modes.add(mode)
+        if not modes:
+            raise ValueError
+        playback += int("playback" in modes)
+        capture += int("capture" in modes)
+    return {"pcm_entries": len(rows), "playback_entries": playback, "capture_entries": capture}
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
