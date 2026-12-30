@@ -23,3 +23,6 @@ cause, prove malware or guarantee service health.
   timesync synchronized marker. Presence suggests a sync event this boot.
   It cannot verify current accuracy or freshness. A missing marker returns
   unavailable, including systems using other time services.
+- `get_suspend_outcomes` reads the success and fail suspend_stats counters
+  (32 bytes each). Separate reads may race with a suspend. Failures do
+  not identify a device or describe wake quality.

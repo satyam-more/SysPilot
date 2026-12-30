@@ -74,6 +74,14 @@ def get_time_sync_marker():
     return {"marker_present": True}
 
 
+@_tool
+def get_suspend_outcomes():
+    """Report cumulative successful and failed system suspend attempts."""
+    success = _read("/sys/power/suspend_stats/success", 32)
+    failed = _read("/sys/power/suspend_stats/fail", 32)
+    return {"success": _count(success.strip()), "failed": _count(failed.strip())}
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

@@ -15,6 +15,10 @@ CASES = {
         {"/proc/vmstat": b"PRIVATE 123\n\noom_kill 2\n"}, dict(oom_kills=2),
     ),
     "get_time_sync_marker": ({}, dict(marker_present=True)),
+    "get_suspend_outcomes": (
+        {"/sys/power/suspend_stats/success": b"3\n", "/sys/power/suspend_stats/fail": b"0\n"},
+        dict(success=3, failed=0),
+    ),
 }
 
 
@@ -99,3 +103,8 @@ def test_nonregular_marker(fake, mode):
     fake.lstat.return_value.st_mode = mode
     assert rel.get_time_sync_marker() == {"status": "invalid_or_oversized"}
     rel.open.assert_not_called()
+
+
+def test_incomplete_suspend(fake):
+    rel.open.side_effect = [io.BytesIO(b"22"), PermissionError("PRIVATE")]
+    assert rel.get_suspend_outcomes() == {"status": "permission_denied"}
