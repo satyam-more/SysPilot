@@ -2,23 +2,34 @@
 
 **[Try the interactive web demo](https://syspilot-demo.pages.dev)** — explore example questions about RAM-heavy processes, suspicious process activity, graphics drivers, kernel warnings, and slow boot services. The demo uses synthetic Linux diagnostic data and scripted explanations, not live AI or device access. No API key is required to try it.
 
-**[Download the Linux preview · v0.1.0-alpha.2](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.2)**
+**[Download the Linux preview · v0.1.0-alpha.3](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.3)**
 
 Check CPU, memory, root disk usage and uptime from the terminal or a read-only MCP client over stdio. Both paths run locally without an AI key. A connected client may forward readings to an external provider.
 
 ## Try the Linux preview
 
-Download [SysPilot-snapshot-0.1.0-alpha.2.tar.gz](https://github.com/satyam-more/SysPilot/releases/download/v0.1.0-alpha.2/SysPilot-snapshot-0.1.0-alpha.2.tar.gz). On Linux with Python 3.12 and venv, run these commands from the download directory as a regular user.
+Download [SysPilot-snapshot-0.1.0-alpha.3.tar.gz](https://github.com/satyam-more/SysPilot/releases/download/v0.1.0-alpha.3/SysPilot-snapshot-0.1.0-alpha.3.tar.gz). On Linux with Python 3.12 and venv, run these commands from the download directory as a regular user.
 
 ```bash
-tar -xzf SysPilot-snapshot-0.1.0-alpha.2.tar.gz
-cd SysPilot-snapshot-0.1.0-alpha.2
+tar -xzf SysPilot-snapshot-0.1.0-alpha.3.tar.gz
+cd SysPilot-snapshot-0.1.0-alpha.3
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-snapshot.txt
 .venv/bin/python -m backend.snapshot_cli
 ```
 
-For the optional MCP check, run `.venv/bin/python scripts/check_mcp.py --snapshot` in the same directory. Expect a successful ping and two tools. The [preview README](https://github.com/satyam-more/SysPilot/blob/v0.1.0-alpha.2/README.md) covers client setup and limitations.
+The alpha.3 download also includes optional **read-only local diagnostics**. Run from the extracted archive directory:
+
+```bash
+.venv/bin/python -m backend.diagnostic_cli ram --show-names
+.venv/bin/python -m backend.diagnostic_cli cpu --show-names
+.venv/bin/python -m backend.diagnostic_cli gpu
+.venv/bin/python -m backend.diagnostic_cli kernel
+```
+
+These checks show the top visible RAM/CPU consumers, recognized graphics drivers and a count of recent kernel warnings/errors. `--show-names` is optional and local only; keep named output private. Missing utilities or restricted logs may make diagnostics unavailable. Do not elevate permissions. Resource usage does not establish malware. These checks are CLI-only; the two-tool MCP profile remains unchanged. Live hardware testing of alpha.3 is outstanding.
+
+For the optional MCP check, run `.venv/bin/python scripts/check_mcp.py --snapshot` in the same directory. Expect a successful ping and two tools. The [preview README](https://github.com/satyam-more/SysPilot/blob/v0.1.0-alpha.3/README.md) covers client setup and limitations.
 
 ## Development browser app
 
