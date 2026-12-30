@@ -68,6 +68,16 @@ def get_yama_policy():
     })
 
 
+@_tool
+def get_unprivileged_bpf_policy():
+    """Report the visible unprivileged BPF policy without changing it."""
+    return _policy("/proc/sys/kernel/unprivileged_bpf_disabled", {
+        "0": "allowed_by_setting",
+        "1": "disabled_until_reboot",
+        "2": "disabled_reversible",
+    })
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

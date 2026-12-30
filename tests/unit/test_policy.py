@@ -27,6 +27,11 @@ CASES = {
         "2": "admin_only",
         "3": "no_attach",
     }),
+    "get_unprivileged_bpf_policy": ("/proc/sys/kernel/unprivileged_bpf_disabled", {
+        "0": "allowed_by_setting",
+        "1": "disabled_until_reboot",
+        "2": "disabled_reversible",
+    }),
 }
 
 

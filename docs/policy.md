@@ -19,3 +19,4 @@ overall safety, compliance or malware status.
 - `get_lockdown_policy` — Requires the standard three-mode securityfs format. This does not verify Secure Boot. Modes include `none`, `integrity`, `confidentiality`.
 - `get_selinux_policy` — Covers the global SELinux mode only. Individual domains can differ. Other security modules are outside scope. Modes include `permissive`, `enforcing`.
 - `get_yama_policy` — Reports Yama restrictions on debugger attachment. Other permission checks still apply. Modes include `classic`, `restricted`, `admin_only`, `no_attach`.
+- `get_unprivileged_bpf_policy` — Reports this setting only. Other controls can restrict access. No BPF program is loaded. Modes include `allowed_by_setting`, `disabled_until_reboot`, `disabled_reversible`.
