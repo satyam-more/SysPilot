@@ -1,5 +1,4 @@
 import sys,os,dis,types,collections,pathlib,json
-from unittest.mock import Mock
 root=pathlib.Path(__file__).resolve().parents[1];os.chdir(root)
 sys.path.insert(0,str(root));target={str(root/'backend/mcp_server'/f'{n}.py'):n for n in ('performance','hardware','network')}
 # Block all real collectors and external operations during test execution.
@@ -14,6 +13,7 @@ def line(c,n):
 def branch(c,src,dst):
  if c.co_filename in target:observed_branches[(c.co_filename,key(c),src)].add(dst)
 mon=sys.monitoring;t=mon.COVERAGE_ID;mon.use_tool_id(t,'SysPilot isolated QA');mon.register_callback(t,mon.events.LINE,line);mon.register_callback(t,mon.events.BRANCH,branch);mon.set_events(t,mon.events.LINE|mon.events.BRANCH)
+os.environ['PYTEST_DISABLE_PLUGIN_AUTOLOAD']='1'
 import pytest
 # Run only the three read-only module suites, with all their collectors mocked.
 res=pytest.main(['-o','addopts=','-q','-p','pytest_asyncio.plugin','tests/unit/test_performance.py','tests/unit/test_hardware.py','tests/unit/test_network.py','tests/unit/test_network_independent.py'])
