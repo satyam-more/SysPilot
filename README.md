@@ -27,12 +27,21 @@ Run one check at a time from the same directory. These commands are local only a
 
 - **ram** lists up to five visible process IDs by positive resident memory (MiB). Shared memory can appear in multiple processes.
 - **cpu** samples twice about half a second apart and lists up to five visible process IDs with positive CPU usage. A process using multiple cores may exceed 100%. Idle, disappearing or inaccessible processes may yield no usable sample.
-- **gpu** uses `/usr/bin/lspci -k` to show recognized kernel drivers for up to four PCI display controllers. Unsupported drivers may appear as unknown. This does not check driver versions or other hardware.
-- **kernel** counts nonempty lines among the last 15 lines of warning and error output from `/usr/bin/dmesg`. It prints no log text. A count of 15 may mean more lines exist. Zero does not establish system health.
+- **gpu** uses `/usr/bin/lspci -k` to show recognized kernel drivers for up to four PCI display controllers. An unknown label means a driver is missing or unrecognized. If no driver is recognized the command reports unavailable. This does not check driver versions or other hardware.
+- **kernel** counts up to the last 15 nonempty lines of warning and error output from `/usr/bin/dmesg`. It prints no log text. A count of 15 may mean more lines exist. Zero does not establish system health.
 
-The advanced command returns 0 on success, 2 for invalid arguments or unavailable readings, and 130 if interrupted during sampling. Missing utilities, restricted kernel logs, unrecognized graphics drivers, slow tools or utility output over 4 MiB can make a reading unavailable. Leave permissions unchanged. No administrator access is required or requested.
+The advanced command returns 0 on success, 2 for invalid arguments or unavailable readings, and 130 if interrupted during sampling. Missing utilities, restricted kernel logs, unrecognized graphics drivers, slow tools or utility output over 4 MiB can make a reading unavailable. The 4 MiB result check happens after capture and does not cap memory use while reading. Kernel access may be restricted to administrators. Leave permissions unchanged. No administrator access is required or requested.
 
-Compare a PID with your local system monitor at the same time. IDs can be reused. These rankings omit names, arguments and users. Review output before sharing. High usage does not establish malware, and this preview never terminates processes.
+Compare a PID with your local system monitor at the same time. IDs can be reused. By default the rankings omit process names. No command lines, paths or account fields are requested for display. Review output before sharing. High usage does not establish malware, and this preview never terminates processes.
+
+### Show process names locally
+
+```bash
+.venv/bin/python -m backend.diagnostic_cli ram --show-names
+.venv/bin/python -m backend.diagnostic_cli cpu --show-names
+```
+
+Only RAM and CPU accept this flag, before or after the check name. It adds a local label of up to 32 ASCII letters, digits, dots, underscores, plus signs or hyphens, starting with a letter or digit. Other labels appear as hidden. Missing names appear as unknown. Process labels can be misleading or personally identifying even after filtering. Keep named output private. The MCP profile has no access to this option.
 
 ## Optional MCP setup
 

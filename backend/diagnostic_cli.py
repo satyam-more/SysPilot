@@ -25,21 +25,8 @@ def _read(kind):
         raise ValueError
     lines = result.stdout.decode("utf-8", errors="replace").splitlines()
     if kind == "kernel":
-        return "\n".join(lines[-15:])
-    # Keep only display controllers and their active driver lines.
-    selected = []
-    display = False
-    for line in lines:
-        if line and not line[0].isspace():
-            display = bool(re.match(
-                r"^(?:[0-9a-f]{4}:)?[0-9a-f]{2}:[0-9a-f]{2}\.\d "
-                r"(?:VGA compatible controller|3D controller|Display controller):", line, re.I
-            ))
-            if display:
-                selected.append(line)
-        elif display and line.strip().startswith("Kernel driver in use:"):
-            selected.append(line)
-    return "\n".join(selected)
+        return "\n".join([line for line in lines if line.strip()][-15:])
+    return "\n".join(lines)
 
 
 # Extracted from backend/mcp_server/diagnostics.py at 93b404d.
@@ -74,20 +61,23 @@ def get_gpu() -> dict:
     Use for 'check my gpu / graphics card' questions.
     """
     gpus: list[dict] = []
-    out = _read("gpu")
-    block: dict = {}
-    for line in out.splitlines():
-        low = line.lower()
-        if "vga" in low or "3d" in low or "display" in low:
-            if block:
-                gpus.append(block)
-            name = line.split(":", 2)[-1].strip() if ":" in line else line.strip()
-            block = {"name": name, "driver": None}
-        elif "kernel driver in use" in low:
-            block["driver"] = line.split(":", 1)[-1].strip()
-    if block:
-        gpus.append(block)
-
+    current = None
+    for line in _read("gpu").splitlines():
+        driver = re.fullmatch(r"\s+Kernel driver in use:\s*(\S+)\s*", line)
+        if driver:
+            if current is not None:
+                current["driver"] = driver.group(1)
+            continue
+        if not line or line[0].isspace():
+            continue
+        current = None
+        if re.fullmatch(
+            r"(?:[0-9a-f]{4}:)?[0-9a-f]{2}:[0-9a-f]{2}\.[0-7] "
+            r"(?:VGA compatible controller|3D controller|Display controller):.*",
+            line, re.I | re.ASCII,
+        ):
+            current = {"driver": None}
+            gpus.append(current)
     return {"gpus": gpus, "count": len(gpus)}
 
 
@@ -99,13 +89,20 @@ def get_kernel_errors() -> dict:
 
 
 _DRIVERS = frozenset("amdgpu radeon nouveau nvidia i915 xe virtio-pci vmwgfx ast mgag200 bochs-drm".split())
-_USAGE = "Usage: python -m backend.diagnostic_cli {ram|cpu|gpu|kernel}"
+_USAGE = "Usage: python -m backend.diagnostic_cli {ram|cpu} [--show-names] or {gpu|kernel}"
 
 
-def _summary(kind):
+def _safe_label(name):
+    # Reject the entire field, including oversized strings and control characters.
+    if isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]{0,31}", name):
+        return name
+    return "hidden"
+
+
+def _summary(kind, show_names=False):
     if kind == "kernel":
         count = get_kernel_errors()["count"]
-        return f"Kernel warning/error lines in the last 15 matching lines: {count}"
+        return f"Kernel warning/error lines (last 15 nonempty): {count}"
     if kind == "gpu":
         cards = get_gpu()["gpus"][:4]
         labels = [c["driver"] if c["driver"] in _DRIVERS else "unknown" for c in cards]
@@ -124,7 +121,8 @@ def _summary(kind):
         pid, value = row["pid"], row[key]
         if (type(pid) is int and 0 < pid < 2**31 and type(value) in (float, int)
                 and math.isfinite(value) and 0 < value < 10**12):
-            lines.append(f"PID {pid}: {value:.1f}{unit}")
+            label = f" [{_safe_label(row['name'])}]" if show_names else ""
+            lines.append(f"PID {pid}{label}: {value:.1f}{unit}")
     if not lines:
         raise ValueError
     return "\n".join(["CPU usage" if kind == "cpu" else "Resident memory",
@@ -136,11 +134,17 @@ def main(argv=None):
     if args in (["--help"], ["-h"]):
         print(_USAGE)
         return 0
+    show_names = len(args) == 2 and args.count("--show-names") == 1
+    if show_names:
+        args = [arg for arg in args if arg != "--show-names"]
+        if args[0] not in ("ram", "cpu"):
+            print(_USAGE, file=sys.stderr)
+            return 2
     if len(args) != 1 or args[0] not in ("ram", "cpu", "gpu", "kernel"):
         print(_USAGE, file=sys.stderr)
         return 2
     try:
-        print(_summary(args[0]))
+        print(_summary(args[0], show_names))
     except (OSError, subprocess.SubprocessError, psutil.Error, ValueError, OverflowError,
             KeyError, TypeError, AttributeError):
         print("Unavailable. Check utility support, permissions or sample availability.",

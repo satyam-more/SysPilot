@@ -68,8 +68,8 @@ GPU = b"03:00.0 VGA compatible controller: PRIVATE\n Kernel driver in use: amdgp
     ("gpu", GPU.replace(b"amdgpu", b"PRIVATE"), None),
     ("gpu", GPU.replace(b"VGA compatible", b"Ethernet"), None),
     ("gpu", b"", None),
-    ("kernel", b"PRIVATE\n"*20, "Kernel warning/error lines in the last 15 matching lines: 15"),
-    ("kernel", b"", "Kernel warning/error lines in the last 15 matching lines: 0"),
+    ("kernel", b"PRIVATE\n"*20, "Kernel warning/error lines (last 15 nonempty): 15"),
+    ("kernel", b"", "Kernel warning/error lines (last 15 nonempty): 0"),
     ("kernel", b"x" * (4*1024*1024+1), None),
 ])
 def test_outputs(kind, data, expected, sources, capsys, monkeypatch):
@@ -93,3 +93,67 @@ def test_outputs(kind, data, expected, sources, capsys, monkeypatch):
 def test_unavailable(kind, error, sources, capsys, monkeypatch):
     sources[0].side_effect = error
     invoke([kind], 2, capsys, monkeypatch)
+
+
+def sample(name):
+    return SimpleNamespace(info=dict(pid=84201, name=name, cpu_percent=27,
+                                     memory_info=SimpleNamespace(rss=16*1024**2)))
+
+
+@pytest.mark.parametrize("mode", ["ram", "cpu"])
+@pytest.mark.parametrize("first", [False, True])
+def test_names_are_opt_in(mode, first, sources, capsys, monkeypatch):
+    sources[1].side_effect = lambda fields: [sample("demo-app_1.2+")]
+    assert "demo-app" not in invoke([mode], 0, capsys, monkeypatch)
+    args = [mode, "--show-names"]
+    assert "[demo-app_1.2+]" in invoke(args[::-1] if first else args, 0, capsys, monkeypatch)
+
+
+@pytest.mark.parametrize("name", [
+    "/PRIVATE/bin", "PRIVATE arg", "PRIVATE@host", "user=PRIVATE", "PRIVATE\n",
+    "PRIVATE\x1b[31m", "PRIVATE\r", "PRIVATE\u202e", "PRIVATE\\file",
+    "PRIVATE\x00", "x"*33, "-PRIVATE", "../PRIVATE", 123,
+])
+def test_unsafe_label_hidden(name, sources, capsys, monkeypatch):
+    sources[1].side_effect = lambda fields: [sample(name)]
+    assert "[hidden]" in invoke(["ram", "--show-names"], 0, capsys, monkeypatch)
+
+
+@pytest.mark.parametrize("args", [
+    ["--show-names"], ["gpu", "--show-names"], ["--show-names", "kernel"],
+    ["ram", "--show-names", "--show-names"], ["--show-names=1", "cpu"],
+])
+def test_invalid_names_flag(args, sources, capsys, monkeypatch):
+    invoke(args, 2, capsys, monkeypatch)
+    for source in sources:
+        source.assert_not_called()
+
+
+def test_gpu_boundaries(sources, capsys, monkeypatch):
+    sources[0].side_effect = None
+    sources[0].return_value = SimpleNamespace(stdout=(
+        b" Kernel driver in use: display3d\n"
+        b"00:02.0 Display controller: PRIVATE\n Kernel driver in use: display3d\n"
+        b"00:03.0 Ethernet controller: display 3D VGA\n Kernel driver in use: xe\n"
+        b"0000:00:04.0 3D controller: PRIVATE\n Kernel driver in use: i915\n" + GPU
+    ))
+    assert invoke(["gpu"], 0, capsys, monkeypatch).strip() == (
+        "Graphics drivers: unknown, i915, amdgpu"
+    )
+
+
+def test_count_ignores_blanks(sources, capsys, monkeypatch):
+    sources[0].side_effect = None
+    sources[0].return_value = SimpleNamespace(stdout=b"PRIVATE\n  \n"*16)
+    assert invoke(["kernel"], 0, capsys, monkeypatch).strip().endswith(": 15")
+
+
+def test_import_allowlist():
+    import ast
+    from pathlib import Path
+
+    source = Path(__file__).resolve().parents[2] / "backend" / "diagnostic_cli.py"
+    tree = ast.parse(source.read_text())
+    assert not any(isinstance(node, ast.ImportFrom) for node in ast.walk(tree))
+    assert {a.name for node in ast.walk(tree) if isinstance(node, ast.Import)
+            for a in node.names} == {"math", "re", "subprocess", "sys", "time", "psutil"}
