@@ -17,6 +17,7 @@ CASES = {
         [], [b"PRIVATE 10 2 - Live 0x123\nx 10 1 - Loading 0x123\ny 1 2 - Unloading 0x123"],
         {"live": 1, "loading": 1, "unloading": 1},
     ),
+    "get_usb_errors": ([], [], {"records_scanned": 5, "matches": 1, "limit_reached": False}),
 }
 
 
@@ -102,3 +103,17 @@ def test_bad_pci(fake, data):
 def test_invalid_module(fake):
     hw.open.side_effect = [io.BytesIO(b"PRIVATE 2 3 - Wrong 0")]
     assert hw.get_module_states() == {"status": "invalid_or_oversized"}
+
+
+@pytest.mark.parametrize("data", [b"PRIVATE", OSError("PRIVATE"), BlockingIOError()])
+def test_closed_on_failure(fake, data):
+    fake.read.side_effect = [data]
+    assert hw.get_usb_errors()["status"] != "ok"
+    fake.close.assert_called_once_with(17)
+
+
+def test_record_limit(fake):
+    fake.read.return_value = b"3,1,2,-;usb timeout"
+    assert hw.get_usb_errors()["limit_reached"]
+    assert fake.read.call_count == 256
+    fake.read.assert_called_with(17, 8192)

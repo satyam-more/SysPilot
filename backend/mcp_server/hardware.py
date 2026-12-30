@@ -73,6 +73,43 @@ def get_module_states():
     return counts
 
 
+def _messages(matches):
+    hits = scanned = 0
+    fd = os.open("/dev/kmsg", FLAGS)
+    try:
+        while scanned < 256:
+            try:
+                record = os.read(fd, 8192)
+            except BlockingIOError:
+                break
+            if not record:
+                break
+            header, message = record.split(b";", 1)
+            priority, sequence, timestamp, _ = header.split(b",", 3)
+            if not all(n.isdigit() and len(n) <= 20 for n in (priority, sequence, timestamp)):
+                raise ValueError
+            scanned += 1
+            # Kernel facility, warning or higher. Ignore metadata lines.
+            if int(priority) <= 4 and matches(message.split(b"\n", 1)[0].lower()):
+                hits += 1
+    finally:
+        os.close(fd)
+    if not scanned:
+        raise OSError
+    return {"records_scanned": scanned, "matches": hits, "limit_reached": scanned == 256}
+
+
+@_tool
+def get_usb_errors():
+    """Count USB failure markers in a bounded kernel warning sample."""
+    def matches(line):
+        return re.search(rb"\b(?:usb|usbcore|xhci_hcd|xhci-hcd)\b", line) and re.search(
+            rb"\b(?:error|failed|timeout|timed out|unable to enumerate|not accepting address)\b", line
+        )
+
+    return _messages(matches)
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

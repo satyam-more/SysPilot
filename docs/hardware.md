@@ -18,3 +18,13 @@ one extra detection byte. No kernel response time guarantee.
   driver can be intentional. Binding does not prove a driver is working.
 - `get_module_states` counts states in /proc/modules (256 KiB).
   Built-in drivers are excluded. Loading and unloading may be transient.
+- `get_usb_errors` counts kernel warnings or worse with USB and failure
+  markers such as enumeration errors or timeouts. Counts are messages,
+  not unique devices or incidents. No raw messages are returned.
+
+Kernel log checks read up to 256 records from the oldest available
+/dev/kmsg entry, nonblocking, 8192 bytes per read. Access is often
+restricted. Empty samples and read failures return unavailable.
+limit_reached means the sample may omit later messages. Text matching
+can miss events and produce false positives. Zero matches cannot rule
+out a problem.
