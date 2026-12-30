@@ -17,3 +17,7 @@ guarantee. No disk probes, directory scans, repairs or SMART checks.
 - `get_readonly_mounts` counts per-mount ro flags in /proc/self/mountinfo
   (256 KiB), including virtual and bind mounts. Read-only may be intended.
   Superblock flags and permissions can further restrict writes.
+- `get_md_redundancy` checks Linux software RAID slot maps in /proc/mdstat
+  (64 KiB). Missing members can reflect a rebuild. Zero maps means no
+  recognized redundancy maps, never proof of disk health. Inactive arrays
+  and levels without slot maps may be omitted.

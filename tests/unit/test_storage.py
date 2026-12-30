@@ -14,6 +14,12 @@ CASES = {
         "1 0 0:1 / /PRIVATE ro,nodev - ext4 PRIVATE rw\n2 0 0:2 / / rw - tmpfs PRIVATE ro",
         dict(mounts=2, read_only=1),
     ),
+    "get_md_redundancy": (
+        "/proc/mdstat",
+        "Personalities : [raid1]\nPRIVATE : active raid1\n  13 blocks [2/1] [U_]\n"
+        "  14 blocks [2/2] [UU]\n  11 blocks super 1.2",
+        dict(slot_maps=2, maps_missing_members=1),
+    ),
 }
 
 
@@ -86,3 +92,12 @@ def test_bad_inodes(fake, total, free):
 def test_invalid_mounts(fake, data):
     st.open.return_value = io.BytesIO(data)
     assert st.get_readonly_mounts()["status"] != "ok"
+
+
+@pytest.mark.parametrize("data", [
+    b"", b"PRIVATE", b"Personalities :\n 1 blocks [2/1] [U]",
+    b"Personalities :\n 1 blocks [2/1] [UU]", b"Personalities :\n 1 blocks [2/1] [X_]",
+])
+def test_invalid_md(fake, data):
+    st.open.return_value = io.BytesIO(data)
+    assert st.get_md_redundancy()["status"] == "invalid_or_oversized"

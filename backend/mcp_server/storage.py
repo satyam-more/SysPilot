@@ -1,6 +1,7 @@
 """Local, aggregate Linux storage checks on trusted kernel mounts."""
 import json
 import os
+import re
 import sys
 from functools import wraps
 
@@ -61,6 +62,29 @@ def get_readonly_mounts():
             raise ValueError
         readonly += int("ro" in modes)
     return {"mounts": len(rows), "read_only": readonly}
+
+
+@_tool
+def get_md_redundancy():
+    """Count Linux MD slot maps and maps with missing members."""
+    lines = _read("/proc/mdstat", 65536).splitlines()
+    if not lines or not lines[0].startswith("Personalities :"):
+        raise ValueError
+    maps = missing = 0
+    for line in lines:
+        if " blocks " not in line:
+            continue
+        match = re.search(r"\[([0-9]{1,5})/([0-9]{1,5})\]\s+\[([U_]+)\]", line)
+        if not match:
+            if re.search(r"\[\d+/", line):
+                raise ValueError
+            continue
+        total, active, slots = match.groups()
+        if int(total) != len(slots) or int(active) != slots.count("U"):
+            raise ValueError
+        maps += 1
+        missing += int("_" in slots)
+    return {"slot_maps": maps, "maps_missing_members": missing}
 
 
 def main(argv):
