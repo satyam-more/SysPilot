@@ -1,6 +1,26 @@
 # SysPilot
 
-**Check your Linux computer's health in one click.** See how busy the CPU is, how much memory is available, how much space is left on the root disk and how long the machine has been running. The snapshot runs locally without an AI key.
+**[Download the Linux preview · v0.1.0-alpha.2](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.2)**
+
+Check CPU, memory, root disk usage and uptime from the terminal or a read-only MCP client over stdio. Both paths run locally without an AI key. A connected client may forward readings to an external provider.
+
+## Try the Linux preview
+
+Download [SysPilot-snapshot-0.1.0-alpha.2.tar.gz](https://github.com/satyam-more/SysPilot/releases/download/v0.1.0-alpha.2/SysPilot-snapshot-0.1.0-alpha.2.tar.gz). On Linux with Python 3.12 and venv, run these commands from the download directory as a regular user.
+
+```bash
+tar -xzf SysPilot-snapshot-0.1.0-alpha.2.tar.gz
+cd SysPilot-snapshot-0.1.0-alpha.2
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-snapshot.txt
+.venv/bin/python -m backend.snapshot_cli
+```
+
+For the optional MCP check, run `.venv/bin/python scripts/check_mcp.py --snapshot` in the same directory. Expect a successful ping and two tools. The [preview README](https://github.com/satyam-more/SysPilot/blob/v0.1.0-alpha.2/README.md) covers client setup and limitations.
+
+## Development browser app
+
+The minimal archive excludes the browser, desktop, chat, collectors and full HTTP MCP server. The browser snapshot also works without a key. Hosted AI chat requires a configured provider, model and API key. Provider charges may apply. Review [security and privacy](SECURITY.md) before starting the development server.
 
 [Run locally](#run-locally) · [Connect an MCP client](#connect-an-mcp-client) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
 
@@ -112,13 +132,13 @@ For MCP alone, stop the browser server first and run `.venv/bin/python -m backen
 | [System agent](backend/mcp_server/sysagent.py) | Sends questions and tool results to the configured model |
 | [MCP server](backend/mcp_server/server.py) | Exposes tools to compatible local clients over Streamable HTTP |
 
-## Help shape the first release
+## Help shape future releases
 
 SysPilot is in early development. The [contributor guide](CONTRIBUTING.md) covers the Python suite, browser checks and first contributions.
 
 - **Improve approval controls.** Separate the full server's ability to propose a change from the authority to approve it. Cover cancellation and expired proposals with tests.
 - **Check Linux compatibility.** Test the Qt window, missing sensors and low disk space on more distributions. Share reproducible steps with sensitive details removed.
-- **Prepare a tagged release.** Automate the clean install, build and tests, then publish versioned installation instructions and release notes.
+- **Improve release checks.** Automate the clean install, build and tests, then publish versioned installation instructions and release notes.
 
 Voice integration with Alexa+ is a longer-term goal. The browser app and local MCP server are the starting points today.
 
