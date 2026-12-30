@@ -1,4 +1,7 @@
 """Exercise the module entry point with synthetic processes and utility responses."""
+import io
+import select
+import time
 import runpy
 import subprocess
 import sys
@@ -9,11 +12,26 @@ import psutil
 import pytest
 
 
+def child(data):
+    process = Mock()
+    process.stdout = Mock(wraps=io.BytesIO(data))
+    process.poll.return_value = None
+
+    def wait(timeout):
+        process.poll.return_value = 0
+        return 0
+
+    process.wait.side_effect = wait
+    return process
+
+
 @pytest.fixture
 def sources(monkeypatch):
     run = Mock(side_effect=AssertionError("unexpected utility"))
     processes = Mock(side_effect=AssertionError("unexpected process scan"))
-    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(subprocess, "Popen", run)
+    monkeypatch.setattr(select, "select", lambda r, w, x, t: (r, [], []))
+    monkeypatch.setattr(time, "sleep", lambda t: None)
     monkeypatch.setattr(psutil, "process_iter", processes)
     return run, processes
 
@@ -41,7 +59,7 @@ def test_fixed_interface(args, sources, capsys, monkeypatch):
 @pytest.mark.parametrize("mode", ["ram", "cpu"])
 def test_ranking(mode, sources, capsys, monkeypatch):
     def rows(fields):
-        assert set(fields) == {"pid", "name", "cpu_percent", "memory_info"}
+        assert set(fields) == {"pid", "memory_info" if mode == "ram" else "cpu_percent"}
         return [SimpleNamespace(info=dict(pid=i, name="PRIVATE", cpu_percent=110-i,
                                           memory_info=SimpleNamespace(rss=i*1024**2)))
                 for i in range(1, 9)]
@@ -75,15 +93,15 @@ GPU = b"03:00.0 VGA compatible controller: PRIVATE\n Kernel driver in use: amdgp
 def test_outputs(kind, data, expected, sources, capsys, monkeypatch):
     run = sources[0]
     run.side_effect = None
-    run.return_value = SimpleNamespace(stdout=data)
+    run.return_value = child(data)
     out = invoke([kind], 0 if expected else 2, capsys, monkeypatch)
     assert out.strip() == (expected or "")
     assert run.call_count == 1
     call = run.call_args
     assert call.args[0] == (("/usr/bin/lspci", "-k") if kind == "gpu"
                             else ("/usr/bin/dmesg", "--level=err,warn"))
-    assert call.kwargs["shell"] is False and call.kwargs["check"]
-    assert call.kwargs["timeout"] == 4 and call.kwargs["stderr"] == subprocess.DEVNULL
+    assert call.kwargs["shell"] is False and call.kwargs["bufsize"] == 0
+    assert call.kwargs["stdin"] == subprocess.DEVNULL and call.kwargs["stderr"] == subprocess.DEVNULL
 
 
 @pytest.mark.parametrize("kind", ["kernel", "gpu"])
@@ -131,7 +149,7 @@ def test_invalid_names_flag(args, sources, capsys, monkeypatch):
 
 def test_gpu_boundaries(sources, capsys, monkeypatch):
     sources[0].side_effect = None
-    sources[0].return_value = SimpleNamespace(stdout=(
+    sources[0].return_value = child((
         b" Kernel driver in use: display3d\n"
         b"00:02.0 Display controller: PRIVATE\n Kernel driver in use: display3d\n"
         b"00:03.0 Ethernet controller: display 3D VGA\n Kernel driver in use: xe\n"
@@ -144,7 +162,7 @@ def test_gpu_boundaries(sources, capsys, monkeypatch):
 
 def test_count_ignores_blanks(sources, capsys, monkeypatch):
     sources[0].side_effect = None
-    sources[0].return_value = SimpleNamespace(stdout=b"PRIVATE\n  \n"*16)
+    sources[0].return_value = child(b"PRIVATE\n  \n"*16)
     assert invoke(["kernel"], 0, capsys, monkeypatch).strip().endswith(": 15")
 
 
@@ -156,4 +174,54 @@ def test_import_allowlist():
     tree = ast.parse(source.read_text())
     assert not any(isinstance(node, ast.ImportFrom) for node in ast.walk(tree))
     assert {a.name for node in ast.walk(tree) if isinstance(node, ast.Import)
-            for a in node.names} == {"math", "re", "subprocess", "sys", "time", "psutil"}
+            for a in node.names} == {"io", "select", "math", "re", "subprocess", "sys", "time", "psutil"}
+
+
+@pytest.mark.parametrize("mode", ["ram", "cpu"])
+def test_bad_samples_do_not_displace_valid_ones(mode, sources, capsys, monkeypatch):
+    bad = [None, SimpleNamespace(info={}), SimpleNamespace(info=None)]
+    for value in [None, "PRIVATE", False, -1, float("inf"), float("nan"), 10**500]:
+        bad.append(SimpleNamespace(info=dict(pid=1, memory_info=SimpleNamespace(rss=value),
+                                             cpu_percent=value)))
+    for pid in [None, -1, True, 2**40, "PRIVATE"]:
+        bad.append(SimpleNamespace(info=dict(pid=pid, memory_info=SimpleNamespace(rss=10**10),
+                                             cpu_percent=900)))
+    sources[1].side_effect = lambda fields: [*bad, sample("PRIVATE")]
+    out = invoke([mode], 0, capsys, monkeypatch)
+    assert out.count("PID ") == 1 and "PID 84201:" in out
+
+
+@pytest.mark.parametrize("extra", [0, 99999])
+def test_limit_and_cleanup(extra, sources, capsys, monkeypatch):
+    proc = child(b"x" * (4194304 + extra))
+    sources[0].side_effect = lambda *a, **k: proc
+    invoke(["kernel"], 2 if extra else 0, capsys, monkeypatch)
+    assert sum(c.args[0] for c in proc.stdout.read.call_args_list) == 4194305
+    assert proc.stdout.read.call_args.args == (1,)
+    proc.stdout.close.assert_called_once()
+    proc.wait.assert_called_once()
+    assert proc.kill.call_count == bool(extra)
+
+
+@pytest.mark.parametrize("failure", ["silent", "read", "deadline", "wait", "exit", "interrupt"])
+def test_failure_cleanup(failure, sources, capsys, monkeypatch):
+    proc = child(GPU)
+    sources[0].side_effect = lambda *a, **k: proc
+    if failure == "silent":
+        monkeypatch.setattr(select, "select", lambda *a: ([], [], []))
+    elif failure == "read":
+        proc.stdout.read.side_effect = OSError("PRIVATE")
+    elif failure == "deadline":
+        monkeypatch.setattr(time, "monotonic", Mock(side_effect=[0, 1, 4.1]))
+    elif failure == "wait":
+        proc.wait.side_effect = [subprocess.TimeoutExpired("PRIVATE", 4), 0]
+    elif failure == "exit":
+        proc.wait.side_effect = None
+        proc.wait.return_value = proc.poll.return_value = 1
+    else:
+        proc.stdout.read.side_effect = KeyboardInterrupt
+    invoke(["gpu"], 130 if failure == "interrupt" else 2, capsys, monkeypatch)
+    proc.stdout.close.assert_called_once()
+    assert proc.kill.call_count == (failure != "exit")
+    assert proc.wait.call_count == (2 if failure == "wait" else 1)
+    assert all(0 < call.kwargs["timeout"] <= 4 for call in proc.wait.call_args_list)

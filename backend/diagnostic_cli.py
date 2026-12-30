@@ -1,7 +1,9 @@
 """Local-only release adapter. No HTTP, MCP registration or provider imports."""
 
+import io
 import math
 import re
+import select
 import subprocess
 import sys
 import time
@@ -15,44 +17,76 @@ _UTILITIES = {
 }
 
 
+_MAX_BYTES = 4 * 1024 * 1024
+_TIMEOUT = 4.0
+
+
 def _read(kind):
-    result = subprocess.run(
+    # Share one deadline across every chunk and the final wait. FileIO reads
+    # once per readiness notification, even when the pipe is only partly full.
+    deadline = time.monotonic() + _TIMEOUT
+    child = subprocess.Popen(
         _UTILITIES[kind], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL, env={"LC_ALL": "C"}, timeout=4,
-        check=True, shell=False,
+        stderr=subprocess.DEVNULL, env={"LC_ALL": "C"}, bufsize=0, shell=False,
     )
-    if len(result.stdout) > 4 * 1024 * 1024:
-        raise ValueError
-    lines = result.stdout.decode("utf-8", errors="replace").splitlines()
-    if kind == "kernel":
-        return "\n".join([line for line in lines if line.strip()][-15:])
-    return "\n".join(lines)
+    try:
+        data = bytearray()
+        while True:
+            left = deadline - time.monotonic()
+            if left <= 0 or not select.select([child.stdout], [], [], left)[0]:
+                raise TimeoutError
+            space = _MAX_BYTES - len(data)
+            chunk = child.stdout.read(min(65536, space + 1))
+            if not chunk:
+                break
+            if len(chunk) > space:
+                raise ValueError
+            data.extend(chunk)
+        left = deadline - time.monotonic()
+        if left <= 0 or child.wait(timeout=left) != 0:
+            raise ValueError
+    finally:
+        try:
+            if child.poll() is None:
+                try:
+                    child.kill()
+                finally:
+                    child.wait(timeout=1)
+        finally:
+            child.stdout.close()
+    return io.StringIO(data.decode("utf-8", errors="replace"), newline=None)
 
 
 # Extracted from backend/mcp_server/diagnostics.py at 93b404d.
 # Use fixed utility adapters above and omit the unrelated VRAM probe.
-def list_running_processes(limit: int = 15, sort_by: str = "memory") -> dict:
-    """
-    Top processes by memory or cpu. sort_by: 'memory' | 'cpu'.
-    Returns name, pid, cpu%, memory_mb for each.
-    """
-    procs = []
-    for p in psutil.process_iter(["pid", "name", "cpu_percent", "memory_info"]):
+def _rank(limit, key, show_names=False):
+    """Discard unusable rows before limiting. Only read the requested metric."""
+    fields = ["pid", "cpu_percent" if key == "cpu_percent" else "memory_info"]
+    if show_names:
+        fields.append("name")
+    rows = []
+    for proc in psutil.process_iter(fields):
         try:
-            info = p.info
-            mem_mb = round(info["memory_info"].rss / 1024 / 1024, 1) if info.get("memory_info") else 0.0
-            procs.append({
-                "pid": info["pid"],
-                "name": info.get("name") or "unknown",
-                "cpu_percent": info.get("cpu_percent") or 0.0,
-                "memory_mb": mem_mb,
-            })
-        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            info = proc.info
+            pid = info["pid"]
+            if type(pid) is not int or not 0 < pid < 2**31:
+                continue
+            if key == "memory_mb":
+                rss = info["memory_info"].rss
+                if type(rss) is not int or rss <= 0:
+                    continue
+                value = round(rss / 1048576, 1)
+            else:
+                value = info["cpu_percent"]
+            if type(value) not in (int, float) or not 0 < value < 10**12 or not math.isfinite(value):
+                continue
+            name = (info.get("name") or "unknown") if show_names else None
+            rows.append((value, pid, name))
+            rows.sort(key=lambda row: row[0], reverse=True)
+            del rows[limit:]
+        except (psutil.Error, OSError, AttributeError, TypeError, KeyError, ValueError, OverflowError):
             continue
-
-    key = "memory_mb" if sort_by == "memory" else "cpu_percent"
-    procs.sort(key=lambda x: x[key], reverse=True)
-    return {"processes": procs[:limit], "total_count": len(procs), "sorted_by": sort_by}
+    return rows
 
 
 def get_gpu() -> dict:
@@ -62,7 +96,8 @@ def get_gpu() -> dict:
     """
     gpus: list[dict] = []
     current = None
-    for line in _read("gpu").splitlines():
+    for line in _read("gpu"):
+        line = line.rstrip("\n")
         driver = re.fullmatch(r"\s+Kernel driver in use:\s*(\S+)\s*", line)
         if driver:
             if current is not None:
@@ -76,16 +111,16 @@ def get_gpu() -> dict:
             r"(?:VGA compatible controller|3D controller|Display controller):.*",
             line, re.I | re.ASCII,
         ):
+            if len(gpus) == 4:
+                break
             current = {"driver": None}
             gpus.append(current)
     return {"gpus": gpus, "count": len(gpus)}
 
 
 def get_kernel_errors() -> dict:
-    """Recent kernel errors/warnings from dmesg (read-only)."""
-    out = _read("kernel")
-    lines = [ln for ln in out.splitlines() if ln.strip()]
-    return {"count": len(lines), "recent": lines[-10:]}
+    """Count nonempty lines without retaining a list of log messages."""
+    return {"count": min(15, sum(1 for line in _read("kernel") if line.strip()))}
 
 
 _DRIVERS = frozenset("amdgpu radeon nouveau nvidia i915 xe virtio-pci vmwgfx ast mgag200 bochs-drm".split())
@@ -112,17 +147,13 @@ def _summary(kind, show_names=False):
 
     if kind == "cpu":
         # process_iter reuses Process objects. Prime the first CPU sample.
-        list_running_processes(1, "cpu")
+        _rank(1, "cpu_percent")
         time.sleep(0.5)
     key, unit = ("cpu_percent", "%") if kind == "cpu" else ("memory_mb", " MiB")
-    rows = list_running_processes(5, "cpu" if kind == "cpu" else "memory")["processes"]
     lines = []
-    for row in rows:
-        pid, value = row["pid"], row[key]
-        if (type(pid) is int and 0 < pid < 2**31 and type(value) in (float, int)
-                and math.isfinite(value) and 0 < value < 10**12):
-            label = f" [{_safe_label(row['name'])}]" if show_names else ""
-            lines.append(f"PID {pid}{label}: {value:.1f}{unit}")
+    for value, pid, name in _rank(5, key, show_names):
+        label = f" [{_safe_label(name)}]" if show_names else ""
+        lines.append(f"PID {pid}{label}: {value:.1f}{unit}")
     if not lines:
         raise ValueError
     return "\n".join(["CPU usage" if kind == "cpu" else "Resident memory",

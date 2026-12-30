@@ -2,7 +2,8 @@
 
 - [Alpha.1](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.1) published at `26494dd`. Download digest, installation, stdio ping and four aggregate readings verified.
 - [Alpha.2](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.2) published at `72a3260`. Download digest, installation, terminal summary, JSON and stdio profile verified.
-- Alpha.3 candidate adds four local-only checks. No new MCP capabilities. The minimal archive is the intended distribution. Full repository services remain outside the release.
+- [Alpha.3](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.3) published at `3d3aaff`. Download digest, clean installation and eight mocked CLI checks verified.
+- Alpha.4 candidate limits utility capture during reads and skips invalid process rows before ranking. Synthetic tests cover the byte boundary, deadline, error cleanup and mixed process rows. No live utility or standalone MCP validation for this candidate. No new MCP capabilities. The minimal archive is the intended distribution. Full repository services remain outside the release.
 
 Run the focused suite from the source checkout with snapshot dependencies, pytest and pytest-asyncio installed:
 

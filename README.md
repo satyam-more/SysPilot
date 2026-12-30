@@ -1,4 +1,4 @@
-# SysPilot Linux snapshot · v0.1.0-alpha.3
+# SysPilot Linux snapshot · v0.1.0-alpha.4
 
 **This preview supports a read-only terminal command and read-only MCP over stdio.** Get CPU, memory and root disk usage percentages and uptime in hours without an AI key or a listening port. Use a trusted client on your own Linux machine. A client can forward results to a provider.
 
@@ -30,9 +30,9 @@ Run one check at a time from the same directory. These commands are local only a
 - **gpu** uses `/usr/bin/lspci -k` to show recognized kernel drivers for up to four PCI display controllers. An unknown label means a driver is missing or unrecognized. If no driver is recognized the command reports unavailable. This does not check driver versions or other hardware.
 - **kernel** counts up to the last 15 nonempty lines of warning and error output from `/usr/bin/dmesg`. It prints no log text. A count of 15 may mean more lines exist. Zero does not establish system health.
 
-The advanced command returns 0 on success, 2 for invalid arguments or unavailable readings, and 130 if interrupted during sampling. Missing utilities, restricted kernel logs, unrecognized graphics drivers, slow tools or utility output over 4 MiB can make a reading unavailable. The 4 MiB result check happens after capture and does not cap memory use while reading. Kernel access may be restricted to administrators. Leave permissions unchanged. No administrator access is required or requested.
+The advanced command returns 0 on success, 2 for invalid arguments or unavailable readings, and 130 if interrupted during sampling. Missing utilities, restricted kernel logs, unrecognized graphics drivers, slow tools or utility output over 4 MiB can make a reading unavailable. The GPU and kernel checks accept up to 4 MiB of utility output. They read at most one more byte to detect overflow and discard partial results. Reading and waiting for the utility share a four-second deadline. Startup, cleanup and parsing can add time. This limits captured bytes, not total memory use. Kernel access may be restricted to administrators. Leave permissions unchanged. No administrator access is required or requested.
 
-Compare a PID with your local system monitor at the same time. IDs can be reused. By default the rankings omit process names. No command lines, paths or account fields are requested for display. Review output before sharing. High usage does not establish malware, and this preview never terminates processes.
+RAM and CPU skip unusable process records before ranking. If no positive valid readings remain, the check reports unavailable. Compare a PID with your local system monitor at the same time. IDs can be reused. By default the rankings omit process names. No command lines, paths or account fields are requested for display. Review output before sharing. High usage does not establish malware, and this preview never terminates processes.
 
 ### Show process names locally
 
@@ -59,7 +59,7 @@ The two aggregate tools are unchanged. A configured client may forward readings 
 
 ## Candidate verification
 
-This preview builds on alpha.2 (`72a32603f6f18ae041413c7a5825bb16028bc1ec`). Process ranking and graphics and kernel parsing come from `backend/mcp_server/diagnostics.py` at `93b404da19f087861d90d48cdbda7f74c79745cf`. The release adapter replaces shell pipelines with fixed utility calls, omits VRAM probing and filters output. QA used synthetic processes and utility results on Debian 13 with Python 3.12. Live hardware and provider behavior remain unverified.
+This preview builds on alpha.3 (`3d3aaff3064604f2425a3a49155d5e435b8f1674`). Process ranking and graphics and kernel parsing are adapted from `backend/mcp_server/diagnostics.py` at `93b404da19f087861d90d48cdbda7f74c79745cf`. The release adapter replaces shell pipelines with fixed utility calls, omits VRAM probing and filters output. QA used synthetic processes and utility results on Debian 13 with Python 3.12. Live hardware and provider behavior remain unverified.
 
 ## Team and license
 
