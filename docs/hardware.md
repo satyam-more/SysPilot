@@ -31,3 +31,9 @@ out a problem.
 
 - `get_firmware_warnings` uses the same kernel log sample limits to
   count possible firmware load failures. A later fallback may succeed.
+- `get_drm_activation` checks DRM connector status and enabled attributes
+  (32 bytes each). Connected but disabled may reflect a user choice.
+  Enabled does not establish that an image is visible. Only standard
+  numbered card connector names are counted.
+
+These indicators cannot establish malware or hardware failure.

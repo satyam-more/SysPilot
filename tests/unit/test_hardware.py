@@ -19,6 +19,11 @@ CASES = {
     ),
     "get_usb_errors": ([], [], {"records_scanned": 5, "matches": 1, "limit_reached": False}),
     "get_firmware_warnings": ([], [], {"records_scanned": 5, "matches": 1, "limit_reached": False}),
+    "get_drm_activation": (
+        ["card0-DP-1", "card0-HDMI-A-1", "card1-DP-2", "card0-eDP-1"],
+        [b"connected", b"disabled", b"disconnected", b"unknown", b"connected", b"enabled"],
+        {"connected_enabled": 1, "connected_disabled": 1, "disconnected": 1, "unknown": 1},
+    ),
 }
 
 
@@ -123,3 +128,9 @@ def test_record_limit(fake):
 def test_unrelated_firmware_warning(fake):
     fake.read.side_effect = [b"4,1,2,-;firmware version error", BlockingIOError()]
     assert hw.get_firmware_warnings()["matches"] == 0
+
+
+def test_invalid_activation(fake):
+    entries(fake, ["card0-DP-1"])
+    hw.open.side_effect = [io.BytesIO(b"connected"), io.BytesIO(b"PRIVATE")]
+    assert hw.get_drm_activation() == {"status": "invalid_or_oversized"}

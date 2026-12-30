@@ -121,6 +121,24 @@ def get_firmware_warnings():
     return _messages(matches)
 
 
+@_tool
+def get_drm_activation():
+    """Count connected DRM connectors by encoder activation state."""
+    counts = {"connected_enabled": 0, "connected_disabled": 0, "disconnected": 0, "unknown": 0}
+    for connector in _entries("/sys/class/drm", r"card[0-9]+-[A-Za-z0-9_-]+-[0-9]+"):
+        state = _read(connector + "/status", 32).strip()
+        if state == "connected":
+            enabled = _read(connector + "/enabled", 32).strip()
+            if enabled not in ("enabled", "disabled"):
+                raise ValueError
+            counts["connected_" + enabled] += 1
+        elif state in ("unknown", "disconnected"):
+            counts[state] += 1
+        else:
+            raise ValueError
+    return counts
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
