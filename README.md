@@ -1,4 +1,4 @@
-# SysPilot Linux snapshot · v0.1.0-alpha.7
+# SysPilot Linux snapshot · v0.1.0-alpha.8
 
 **This preview supports a read-only terminal command and read-only MCP over stdio.** Get CPU, memory and root disk usage percentages and uptime in hours without an AI key or a listening port. Use a trusted client on your own Linux machine. A client can forward results to a provider.
 
@@ -81,6 +81,18 @@ These local-only checks return aggregate counts, not device identities or raw ke
 
 These local-only checks return aggregate link states, errors and drops, IPv4 default-route counts, resolver configuration counts and TCP retransmission/failed connection counts. They make no external requests and return no raw interface names, IP addresses or DNS names. They cannot prove connectivity or firewall status. See [network guide](docs/network.md) for scope and limits.
 
+## Five storage checks (batch 4 of 6)
+
+```bash
+.venv/bin/python -m backend.mcp_server.storage get_root_inodes
+.venv/bin/python -m backend.mcp_server.storage get_readonly_mounts
+.venv/bin/python -m backend.mcp_server.storage get_md_redundancy
+.venv/bin/python -m backend.mcp_server.storage get_filesystem_errors
+.venv/bin/python -m backend.mcp_server.storage get_block_io_timing
+```
+
+These checks return aggregate inode use, read-only mount counts, Linux MD RAID slot-map redundancy, possible filesystem warning/error counts and cumulative mean I/O timing. They are not SMART tests and cannot establish disk health. Kernel warning access may be restricted; leave permissions unchanged. See [storage guide](docs/storage.md) for limits. No raw file names, paths, device IDs, or error messages are printed.
+
 ## Optional MCP setup
 
 ```bash
@@ -97,7 +109,7 @@ The two aggregate tools are unchanged. A configured client may forward readings 
 
 ## Candidate verification
 
-This preview builds on the reviewed alpha.6 candidate (`3fcb6867f0690c9ebe2553367e2ccb7ce9b355b4`) and adds the five network diagnostics from [PR #10](https://github.com/satyam-more/SysPilot/pull/10) (`746165f0888fa303aca73eeea0d14b2deca90e2c`). Independent QA added 57 fixture cases; 309 mocked full-development regression tests passed. The [white-box QA report](https://github.com/satyam-more/SysPilot/blob/6d479e099a642e6eb8e7132506a9da1c28c37bd8/docs/diagnostic-qa.md) measures 100% executable-line and 92% conditional-bytecode branch-outcome coverage of the network module, not the full app. The release does not include the full development agent. Process ranking and graphics and kernel parsing are adapted from `backend/mcp_server/diagnostics.py` at `93b404da19f087861d90d48cdbda7f74c79745cf`. The release adapter replaces shell pipelines with fixed utility calls, omits VRAM probing and filters output. QA used synthetic processes and utility results on Debian 13 with Python 3.12. Live hardware and provider behavior remain unverified.
+This preview builds on the reviewed alpha.7 candidate (`2c831c4c902c862226ea37177c1180afd894551a`) and adds the five storage diagnostics from [PR #12](https://github.com/satyam-more/SysPilot/pull/12) (`cee1b985acb386c9a294507796f85204250a6d16`). Independent QA added 62 fixture cases; 425 mocked full-development regression tests passed. The [white-box QA report](https://github.com/satyam-more/SysPilot/blob/6dcf479e9c5da4723af2f73133b337d41cb9e1a0/docs/diagnostic-qa.md) measures 100% executable-line and 95.83% conditional-bytecode branch-outcome coverage of the storage module, not the full app. The release does not include the full development agent. Process ranking and graphics and kernel parsing are adapted from `backend/mcp_server/diagnostics.py` at `93b404da19f087861d90d48cdbda7f74c79745cf`. The release adapter replaces shell pipelines with fixed utility calls, omits VRAM probing and filters output. QA used synthetic processes and utility results on Debian 13 with Python 3.12. Live hardware and provider behavior remain unverified.
 
 ## Team and license
 
