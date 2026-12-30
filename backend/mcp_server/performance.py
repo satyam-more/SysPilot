@@ -69,6 +69,12 @@ def get_cpu_pressure():
     return _pressure("cpu")
 
 
+@_tool
+def get_memory_pressure():
+    """Linux memory stall percentages. Pressure alone cannot establish an OOM kill."""
+    return _pressure("memory")
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

@@ -19,3 +19,4 @@ and avg300 are percentages over 10, 60 and 300 seconds. Some means at
 least one task stalled. Full means all non-idle tasks stalled.
 
 - `get_cpu_pressure` reports tasks waiting for CPU. System CPU full is undefined.
+- `get_memory_pressure` reports memory stalls. It cannot confirm OOM kills.

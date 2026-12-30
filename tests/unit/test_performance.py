@@ -12,6 +12,7 @@ SOME = {"avg10": 1.2, "avg60": 2.0, "avg300": 0.01}
 BOTH = {"some": SOME, "full": dict.fromkeys(SOME, 0.0)}
 CASES = {
     "get_cpu_pressure": ("/proc/pressure/cpu", PSI, {"some": SOME}),
+    "get_memory_pressure": ("/proc/pressure/memory", PSI, BOTH),
 }
 
 
