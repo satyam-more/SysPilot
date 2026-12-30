@@ -1,0 +1,83 @@
+{
+  "ram": {
+    "processes": [
+      {
+        "pid": 81001,
+        "name": "demo-browser",
+        "cpu_percent": 9,
+        "memory_mb": 2432.0
+      },
+      {
+        "pid": 81002,
+        "name": "demo-editor",
+        "cpu_percent": 4,
+        "memory_mb": 896.0
+      },
+      {
+        "pid": 81003,
+        "name": "demo-sync",
+        "cpu_percent": 78,
+        "memory_mb": 192.0
+      }
+    ],
+    "total_count": 3,
+    "sorted_by": "memory"
+  },
+  "inspect": {
+    "matches": [
+      {
+        "pid": 81003,
+        "name": "demo-sync",
+        "memory_mb": 192.0
+      }
+    ],
+    "count": 1
+  },
+  "cpu": {
+    "processes": [
+      {
+        "pid": 81003,
+        "name": "demo-sync",
+        "cpu_percent": 78,
+        "memory_mb": 192.0
+      },
+      {
+        "pid": 81001,
+        "name": "demo-browser",
+        "cpu_percent": 9,
+        "memory_mb": 2432.0
+      },
+      {
+        "pid": 81002,
+        "name": "demo-editor",
+        "cpu_percent": 4,
+        "memory_mb": 896.0
+      }
+    ],
+    "total_count": 3,
+    "sorted_by": "cpu"
+  },
+  "gpu": {
+    "gpus": [
+      {
+        "name": "AMD Radeon RX 6600",
+        "driver": "amdgpu",
+        "vram_gb": 8.0
+      }
+    ],
+    "count": 1
+  },
+  "kernel": {
+    "count": 1,
+    "recent": [
+      "[  42.000] amdgpu 0000:03:00.0: [drm] *ERROR* flip_done timed out"
+    ]
+  },
+  "boot": {
+    "total": "Startup finished in 4s (kernel) + 21s (userspace) = 25s",
+    "slowest_services": [
+      "12s NetworkManager-wait-online.service",
+      "3s demo-index.service"
+    ]
+  }
+}

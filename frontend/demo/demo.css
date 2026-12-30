@@ -28,3 +28,29 @@ footer { margin-top:20px; font-size:13px }
   button { padding:8px 10px }
   .usage-meter strong { margin:0 }
 }
+.trouble { margin-bottom:32px }
+.trouble > p { color:#bac7d4; max-width:80ch }
+.conversation { display:grid; grid-template-columns: 30% minmax(0,1fr); gap:20px; margin:20px 0 14px; align-items:start }
+.questions { display:grid; gap:9px }
+.questions button { color:#d1dce8; text-align:left; background:#1a222d; border:1px solid #303a46; line-height:1.45 }
+.questions button:hover { background:#253341 }
+.questions button[aria-pressed=true] { border-color:#72e7c6; color:#9df6de; background:#15332e }
+article { min-width:0; overflow-wrap:anywhere; border:1px solid #314446; border-radius:18px; background:linear-gradient(120deg,#152529,#171d27); padding:20px; font-size:15px }
+.bubble { margin-left:auto; width:fit-content; color:#ddf0ff; background:#253d57; border-radius:14px 14px 3px 14px; padding:10px 14px }
+article h3 { font-size:13px; color:#83efd1; margin:16px 0 5px }
+article ol { padding:0; margin-top:12px; counter-reset:rank }
+article li { display:flex; align-items:baseline; gap:8px; padding:6px 0; border-bottom:1px solid #314446; font-variant-numeric:tabular-nums }
+article li::before { counter-increment:rank; content:counter(rank); color:#94ceff }
+article strong { margin-left:auto }
+.evidence { margin-top:8px; border-radius:10px; background:#10151c }
+.evidence code { display:block; padding:12px; color:#a6cfff; font-size:13px }
+.evidence pre { font-size:12px; padding:0 12px 12px; color:#cbd6e3; line-height:1.4 }
+.scope { font-size:13px }
+@media(max-width:720px){
+  .conversation { grid-template-columns:minmax(0,1fr); gap:14px }
+  .questions { gap:6px }
+  .questions button { font-size:13px; padding:7px 11px }
+  article { padding:14px; font-size:14px }
+  .trouble > p { font-size:14px }
+}
+#response { scroll-margin-top:90px }

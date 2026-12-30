@@ -11,3 +11,13 @@ npm ci --ignore-scripts --no-audit --no-fund
 ```
 
 Package only the contents of `frontend/demo/dist/` with index.html, _headers and assets at the root. Do not upload the repository or the development application. The supplied headers apply on Cloudflare Pages. Verify headers and the visible demo warning again after publishing.
+
+## Troubleshooting examples
+
+The five prompts are fixed. Their interpretations are editorial examples. The evidence is captured from the development diagnostics using mocked process records and command responses. No Python runs in the hosted site.
+
+From the repository root, verify the checked-in results with Python 3.12:
+
+```sh
+python3 -m frontend.demo.fixtures | cmp - frontend/demo/results.json
+```

@@ -1,3 +1,4 @@
+import { Troubleshoot } from "./Troubleshoot";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { makeReport, usageRange, type Reading } from "../src/pages/healthReadings";
@@ -72,7 +73,8 @@ function Demo() {
         <a href={source} rel="noreferrer" target="_blank">Source ↗</a>
         <a href={source + "/releases/tag/v0.1.0-alpha.2"} rel="noreferrer" target="_blank">Linux CLI ↗</a>
       </nav>
-      <h1>Linux health at a glance</h1>
+      <Troubleshoot/>
+      <h2>Linux health at a glance</h2>
       <p>Play a sample workload to see how CPU, memory and disk usage change over time.</p>
       <section className="snapshot" aria-label="Simulated Linux snapshot">
         <div className="snapshot-head">
