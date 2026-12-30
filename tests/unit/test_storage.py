@@ -23,6 +23,11 @@ CASES = {
     "get_filesystem_errors": (
         "/dev/kmsg", "", dict(records_scanned=5, matches=2, limit_reached=False),
     ),
+    "get_block_io_timing": (
+        "/proc/diskstats",
+        "8 0 PRIVATE 2 0 3 7 4 0 4 10 0 0 0\n8 1 PRIVATE 2 0 3 5 0 0 0 0 0 0 0",
+        dict(mean_read_ms=3.0, mean_write_ms=2.5),
+    ),
 }
 
 
@@ -119,3 +124,18 @@ def test_log_read_failure(fake):
     fake.read.side_effect = OSError("PRIVATE")
     assert st.get_filesystem_errors() == {"status": "unavailable"}
     fake.close.assert_called_once_with(17)
+
+
+@pytest.mark.parametrize("data", [b"", b"PRIVATE", b"-1", b"18446744073709551616"])
+def test_bad_timing(fake, data):
+    if data.startswith((b"-", b"1")):
+        data = b"8 0 PRIVATE " + data + b" 0" * 10
+    st.open.return_value = io.BytesIO(data)
+    assert st.get_block_io_timing()["status"] != "ok"
+
+
+def test_idle(fake):
+    st.open.return_value = io.BytesIO(b"8 0 PRIVATE" + b" 0" * 11)
+    assert st.get_block_io_timing() == {
+        "status": "ok", "mean_read_ms": None, "mean_write_ms": None,
+    }

@@ -26,3 +26,8 @@ guarantee. No disk probes, directory scans, repairs or SMART checks.
   It counts kernel warnings or worse with ext2/3/4, XFS, Btrfs or F2FS
   error markers. Access is often restricted. Matches may be historical,
   ambiguous or incomplete. Zero matches cannot rule out corruption.
+- `get_block_io_timing` divides cumulative read and write milliseconds by
+  corresponding completed operations across /proc/diskstats rows (128 KiB).
+  Includes partitions and stacked devices, so I/O can be counted more
+  than once. Null means no completions. These averages can hide spikes
+  and counter resets and do not measure current application latency.

@@ -100,6 +100,31 @@ def get_filesystem_errors():
     return hardware._messages(matches)
 
 
+@_tool
+def get_block_io_timing():
+    """Estimate cumulative mean read and write milliseconds across block rows."""
+    reads = writes = read_ms = write_ms = 0
+    rows = _read("/proc/diskstats", 131072).splitlines()
+    if not rows:
+        raise OSError
+    for row in rows:
+        fields = row.split()
+        if len(fields) < 14:
+            raise ValueError
+        for index in (3, 6, 7, 10):
+            value = fields[index]
+            if not re.fullmatch(r"[0-9]{1,20}", value) or int(value) >= 2**64:
+                raise ValueError
+        reads += int(fields[3])
+        read_ms += int(fields[6])
+        writes += int(fields[7])
+        write_ms += int(fields[10])
+    return {
+        "mean_read_ms": round(read_ms / reads, 3) if reads else None,
+        "mean_write_ms": round(write_ms / writes, 3) if writes else None,
+    }
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
