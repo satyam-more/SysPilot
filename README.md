@@ -33,6 +33,21 @@ The alpha.5 archive also includes five new local Linux performance checks (CPU, 
 
 For the optional MCP check, run `.venv/bin/python scripts/check_mcp.py --snapshot` in the same directory. Expect a successful ping and two tools. The [preview README](https://github.com/satyam-more/SysPilot/blob/v0.1.0-alpha.5/README.md) covers client setup and limitations.
 
+## Expanded read-only diagnostics in development
+
+The development branch includes 30 additional local Linux diagnostic tools, implemented and independently reviewed in six five-tool batches. They take no caller-selected commands or paths and return bounded aggregate reports. The latest downloadable preview linked above has different release scope; additional batches are staged as separate release candidates.
+
+| Batch | Scope | Reviewed commits |
+|---|---|---|
+| 1 | [Performance pressure and task counts](docs/performance.md) | [Five commits](https://github.com/satyam-more/SysPilot/pull/7/commits) |
+| 2 | [Hardware and drivers](docs/hardware.md) | [Five commits](https://github.com/satyam-more/SysPilot/pull/9/commits) |
+| 3 | [Network configuration and counters](docs/network.md) | [Five commits](https://github.com/satyam-more/SysPilot/pull/10/commits) |
+| 4 | [Storage and RAID indicators](docs/storage.md) | [Five commits](https://github.com/satyam-more/SysPilot/pull/12/commits) |
+| 5 | [Defensive security policy indicators](docs/policy.md) | [Five commits](https://github.com/satyam-more/SysPilot/pull/14/commits) |
+| 6 | [System reliability indicators](docs/reliability.md) | [Five commits](https://github.com/satyam-more/SysPilot/pull/16/commits) |
+
+All six new modules exceed 80% measured executable-line and conditional-bytecode branch-outcome coverage; 691 mocked regression tests passed. See [white-box QA report](docs/diagnostic-qa.md) for exact percentages, test methodology and limitations. Live hardware/provider behavior remains unverified. The full system agent is not part of the minimal release. The read-only snapshot MCP remains two tools. Keep actual policy/process outputs private; configured clients may forward results to a provider.
+
 ## Development browser app
 
 The minimal archive excludes the browser, desktop, chat, collectors and full HTTP MCP server. The browser snapshot also works without a key. Hosted AI chat requires a configured provider, model and API key. Provider charges may apply. Review [security and privacy](SECURITY.md) before starting the development server.
