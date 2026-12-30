@@ -21,3 +21,8 @@ guarantee. No disk probes, directory scans, repairs or SMART checks.
   (64 KiB). Missing members can reflect a rebuild. Zero maps means no
   recognized redundancy maps, never proof of disk health. Inactive arrays
   and levels without slot maps may be omitted.
+- `get_filesystem_errors` reuses the hardware module's nonblocking
+  /dev/kmsg reader (up to 256 oldest available records, 8192 bytes each).
+  It counts kernel warnings or worse with ext2/3/4, XFS, Btrfs or F2FS
+  error markers. Access is often restricted. Matches may be historical,
+  ambiguous or incomplete. Zero matches cannot rule out corruption.

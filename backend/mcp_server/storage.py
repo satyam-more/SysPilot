@@ -5,6 +5,8 @@ import re
 import sys
 from functools import wraps
 
+from backend.mcp_server import hardware
+
 TOOLS = {}
 FLAGS = os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW
 
@@ -85,6 +87,17 @@ def get_md_redundancy():
         maps += 1
         missing += int("_" in slots)
     return {"slot_maps": maps, "maps_missing_members": missing}
+
+
+@_tool
+def get_filesystem_errors():
+    """Count possible filesystem errors in a bounded sample of kernel warnings."""
+    def matches(line):
+        return re.search(rb"\b(?:ext[234]-fs|xfs|btrfs|f2fs-fs)\b", line) and re.search(
+            rb"\b(?:error|corruption|corrupt|failed|aborted|shutdown)\b", line
+        )
+
+    return hardware._messages(matches)
 
 
 def main(argv):

@@ -20,6 +20,9 @@ CASES = {
         "  14 blocks [2/2] [UU]\n  11 blocks super 1.2",
         dict(slot_maps=2, maps_missing_members=1),
     ),
+    "get_filesystem_errors": (
+        "/dev/kmsg", "", dict(records_scanned=5, matches=2, limit_reached=False),
+    ),
 }
 
 
@@ -29,7 +32,13 @@ def fake(monkeypatch):
     os.statvfs.return_value = SimpleNamespace(f_files=80, f_ffree=20)
     monkeypatch.setattr(st, "os", os)
     monkeypatch.setattr(st, "open", MagicMock(), raising=False)
-
+    monkeypatch.setattr(st.hardware, "os", os)
+    os.open.return_value = 17
+    os.read.side_effect = [
+        b"3,1,1,-;EXT4-fs error PRIVATE", b"4,2,2,-;XFS metadata corruption PRIVATE",
+        b"3,3,3,-;unrelated error", b"3,4,4,-;btrfs mounted",
+        b"6,5,5,-;ext4-fs failed", BlockingIOError(),
+    ]
     return os
 
 
@@ -46,6 +55,9 @@ def test_entry(name, cli, fake, capsys):
     assert result == {"status": "ok", **expected}
     if path == "/":
         fake.statvfs.assert_called_once_with("/")
+    elif path == "/dev/kmsg":
+        fake.open.assert_called_once_with(path, st.hardware.FLAGS)
+        fake.close.assert_called_once_with(17)
     else:
         assert st.open.call_args.args == (path, "rb")
         assert st.open.return_value.closed
@@ -101,3 +113,9 @@ def test_invalid_mounts(fake, data):
 def test_invalid_md(fake, data):
     st.open.return_value = io.BytesIO(data)
     assert st.get_md_redundancy()["status"] == "invalid_or_oversized"
+
+
+def test_log_read_failure(fake):
+    fake.read.side_effect = OSError("PRIVATE")
+    assert st.get_filesystem_errors() == {"status": "unavailable"}
+    fake.close.assert_called_once_with(17)
