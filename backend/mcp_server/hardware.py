@@ -110,6 +110,17 @@ def get_usb_errors():
     return _messages(matches)
 
 
+@_tool
+def get_firmware_warnings():
+    """Count possible firmware load failures in a bounded kernel warning sample."""
+    def matches(line):
+        return re.search(rb"\bfirmware\b", line) and re.search(
+            rb"\b(?:failed to load|loading|load|request_firmware)\b", line
+        ) and re.search(rb"\b(?:failed|missing|not found|error|could not|unable)\b", line)
+
+    return _messages(matches)
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

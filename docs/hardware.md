@@ -28,3 +28,6 @@ restricted. Empty samples and read failures return unavailable.
 limit_reached means the sample may omit later messages. Text matching
 can miss events and produce false positives. Zero matches cannot rule
 out a problem.
+
+- `get_firmware_warnings` uses the same kernel log sample limits to
+  count possible firmware load failures. A later fallback may succeed.

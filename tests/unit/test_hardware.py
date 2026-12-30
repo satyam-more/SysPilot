@@ -18,6 +18,7 @@ CASES = {
         {"live": 1, "loading": 1, "unloading": 1},
     ),
     "get_usb_errors": ([], [], {"records_scanned": 5, "matches": 1, "limit_reached": False}),
+    "get_firmware_warnings": ([], [], {"records_scanned": 5, "matches": 1, "limit_reached": False}),
 }
 
 
@@ -117,3 +118,8 @@ def test_record_limit(fake):
     assert hw.get_usb_errors()["limit_reached"]
     assert fake.read.call_count == 256
     fake.read.assert_called_with(17, 8192)
+
+
+def test_unrelated_firmware_warning(fake):
+    fake.read.side_effect = [b"4,1,2,-;firmware version error", BlockingIOError()]
+    assert hw.get_firmware_warnings()["matches"] == 0
