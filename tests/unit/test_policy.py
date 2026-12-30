@@ -12,6 +12,11 @@ CASES = {
         "1": "partial",
         "2": "includes_heap",
     }),
+    "get_lockdown_policy": ("/sys/kernel/security/lockdown", {
+        "[none] integrity confidentiality": "none",
+        "none [integrity] confidentiality": "integrity",
+        "none integrity [confidentiality]": "confidentiality",
+    }),
 }
 
 

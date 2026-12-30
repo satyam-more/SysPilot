@@ -38,6 +38,16 @@ def get_aslr_policy():
     })
 
 
+@_tool
+def get_lockdown_policy():
+    """Report the visible kernel lockdown mode without changing it."""
+    return _policy("/sys/kernel/security/lockdown", {
+        "[none] integrity confidentiality": "none",
+        "none [integrity] confidentiality": "integrity",
+        "none integrity [confidentiality]": "confidentiality",
+    })
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
