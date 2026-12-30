@@ -1,0 +1,20 @@
+# Local network diagnostics
+
+From a Python 3.10+ checkout run
+`python -m backend.mcp_server.network get_link_states` or substitute a name below.
+Local CLI checks use the standard library and make no network requests.
+Agent tools require an empty JSON object. Configured agents may forward
+aggregate results to a provider and incur charges. No HTTP action or
+snapshot MCP changes.
+
+Exit 0 means collection succeeded, including valid zero counts. Exit 1
+reports permission_denied, unavailable or invalid_or_oversized. Invalid
+usage exits 2. Requires trusted Linux mounts and system configuration.
+Containers may see different namespaces. Limits include one additional
+byte or directory entry for overflow detection. No response time guarantee.
+No check proves connectivity or identifies malware.
+
+- `get_link_states` counts sysfs operstate values including virtual
+  interfaces except lo. Up does not establish internet access. At most
+  256 entries and 32 bytes per attribute. Nonstandard interface names
+  outside ASCII letters, digits, dots, underscores and hyphens fail closed.

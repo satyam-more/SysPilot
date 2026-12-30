@@ -1,0 +1,84 @@
+import errno
+import io
+import json
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+import pytest
+
+from backend.mcp_server import agent_tools, network as net
+
+CASES = {
+    "get_link_states": (
+        "/sys/class/net/PRIVATE/operstate", "up\n",
+        dict(up=1, down=0, lowerlayerdown=0, dormant=0, testing=0, unknown=0, notpresent=0),
+    ),
+}
+
+
+@pytest.fixture
+def fake(monkeypatch):
+    os = MagicMock()
+    os.readlink.side_effect = OSError(errno.EINVAL, "PRIVATE")
+    os.scandir.return_value.__enter__.return_value = [SimpleNamespace(name="lo"),
+                                                       SimpleNamespace(name="PRIVATE")]
+    monkeypatch.setattr(net, "os", os)
+    monkeypatch.setattr(net, "open", MagicMock(), raising=False)
+    return os
+
+
+@pytest.mark.parametrize("name", CASES)
+@pytest.mark.parametrize("cli", [True, False])
+def test_output(fake, name, cli, capsys):
+    path, data, expected = CASES[name]
+    net.open.return_value = io.BytesIO(data.encode())
+    if cli:
+        assert net.main([name]) == 0
+        result = json.loads(capsys.readouterr().out)
+    else:
+        result = agent_tools.execute(name, {})
+    assert result == {"status": "ok", **expected}
+    assert net.open.call_args.args == (path, "rb")
+    assert net.open.return_value.closed
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_schema(fake, name, capsys):
+    assert agent_tools._TOOLS[name]["parameters"] == {
+        "type": "object", "properties": {}, "additionalProperties": False,
+    }
+    for args in ([], None, {"path": "PRIVATE"}, {"host": "PRIVATE"}):
+        assert agent_tools.execute(name, args) == {"error": "Expected an empty object"}
+    assert net.main([name, "PRIVATE"]) == 2
+    assert "PRIVATE" not in capsys.readouterr().err
+    net.open.assert_not_called()
+    fake.readlink.assert_not_called()
+    fake.scandir.assert_not_called()
+
+
+@pytest.mark.parametrize("name", CASES)
+@pytest.mark.parametrize("data,status", [
+    (PermissionError("PRIVATE"), "permission_denied"),
+    (FileNotFoundError("PRIVATE"), "unavailable"),
+    (b"\xff", "invalid_or_oversized"),
+    (b"x" * 65537, "invalid_or_oversized"),
+])
+def test_error(fake, name, data, status, capsys):
+    if isinstance(data, bytes):
+        net.open.return_value = io.BytesIO(data)
+    else:
+        net.open.side_effect = data
+    assert net.main([name]) == 1
+    assert json.loads(capsys.readouterr().out) == {"status": status}
+
+
+@pytest.mark.parametrize("entry", [".", "..", "../PRIVATE", "x" * 16])
+def test_unsafe_link(fake, entry):
+    fake.scandir.return_value.__enter__.return_value = [SimpleNamespace(name=entry)]
+    assert net.get_link_states() == {"status": "invalid_or_oversized"}
+    net.open.assert_not_called()
+
+
+def test_limit(fake):
+    fake.scandir.return_value.__enter__.return_value = [SimpleNamespace(name="lo")] * 257
+    assert net.get_link_states() == {"status": "invalid_or_oversized"}
