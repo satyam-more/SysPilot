@@ -11,6 +11,9 @@ CASES = {
     "get_file_handle_use": (
         {"/proc/sys/fs/file-nr": b"33\t3\t4096\n"}, dict(in_use=30, limit=4096),
     ),
+    "get_oom_kills": (
+        {"/proc/vmstat": b"PRIVATE 123\n\noom_kill 2\n"}, dict(oom_kills=2),
+    ),
 }
 
 
@@ -77,3 +80,14 @@ def test_errors(name, fake, err, status, capsys):
 def test_bad_handles(fake, data):
     rel.open.return_value = io.BytesIO(data)
     assert rel.get_file_handle_use() == {"status": "invalid_or_oversized"}
+
+
+@pytest.mark.parametrize("data", [b"oom_kill 1\noom_kill 2", b"oom_kill", b"oom_kill -1"])
+def test_invalid_oom(fake, data):
+    rel.open.return_value = io.BytesIO(data)
+    assert rel.get_oom_kills()["status"] == "invalid_or_oversized"
+
+
+def test_no_counter(fake):
+    rel.open.return_value = io.BytesIO(b"PRIVATE 1")
+    assert rel.get_oom_kills() == {"status": "unavailable"}

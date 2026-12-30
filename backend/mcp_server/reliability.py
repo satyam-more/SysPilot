@@ -49,6 +49,21 @@ def get_file_handle_use():
     return {"in_use": allocated - unused, "limit": limit}
 
 
+@_tool
+def get_oom_kills():
+    """Return the cumulative kernel OOM kill counter, without identities."""
+    matches = []
+    for line in _read("/proc/vmstat", 65536).splitlines():
+        fields = line.split()
+        if fields and fields[0] == "oom_kill":
+            _, value = fields
+            matches.append(_count(value))
+    if not matches:
+        raise OSError
+    count, = matches
+    return {"oom_kills": count}
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

@@ -16,3 +16,6 @@ cause, prove malware or guarantee service health.
 - `get_file_handle_use` reads file-nr (128 bytes). Allocated minus unused
   represents system file handles. The ceiling is system-wide. Individual
   processes can exhaust their descriptor limits independently.
+- `get_oom_kills` reads vmstat (64 KiB). The cumulative count may include
+  cgroup events. It gives no victim identities or timestamps. Compare
+  samples within a boot. Absent counters return unavailable.
