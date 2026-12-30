@@ -1,0 +1,18 @@
+[
+  {
+    "command": ".venv/bin/python -m backend.diagnostic_cli ram --show-names",
+    "output": "Resident memory\nPID 81001 [demo-browser]: 2432.0 MiB\nPID 81002 [demo-editor]: 896.0 MiB\nPID 81003 [demo-sync]: 192.0 MiB\nMalware status unknown. Usage alone cannot establish it.\n"
+  },
+  {
+    "command": ".venv/bin/python -m backend.diagnostic_cli cpu --show-names",
+    "output": "CPU usage\nPID 81003 [demo-sync]: 78.0%\nPID 81001 [demo-browser]: 9.0%\nPID 81002 [demo-editor]: 4.0%\nMalware status unknown. Usage alone cannot establish it.\n"
+  },
+  {
+    "command": ".venv/bin/python -m backend.diagnostic_cli gpu",
+    "output": "Graphics drivers: amdgpu\n"
+  },
+  {
+    "command": ".venv/bin/python -m backend.diagnostic_cli kernel",
+    "output": "Kernel warning/error lines (last 15 nonempty): 1\n"
+  }
+]

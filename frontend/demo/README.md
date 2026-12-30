@@ -21,3 +21,15 @@ From the repository root, verify the checked-in results with Python 3.12:
 ```sh
 python3 -m frontend.demo.fixtures | cmp - frontend/demo/results.json
 ```
+
+## Recorded CLI output
+
+The four transcripts use the published minimal archive at tag v0.1.0-alpha.3, commit 3d3aaff3064604f2425a3a49155d5e435b8f1674. Its SHA-256 is 17ba494cd51e20d5a87e9fce72d731c0eb75fb37da657e75af369b535f8a7a34.
+
+From the extracted release root after installation, set DEMO to the absolute path of this demo directory. Compare the mocked module output with the saved transcripts.
+
+```bash
+.venv/bin/python -B "$DEMO/record_cli.py" | cmp - "$DEMO/cli.json"
+```
+
+The original five troubleshooting examples below the CLI panel illustrate the wider development application. They use separate fixtures for the full diagnostic functions.

@@ -46,7 +46,7 @@ export function Troubleshoot() {
   const [index, select] = useState(0);
   const item = examples[index];
   return <section className="trouble" aria-label="Troubleshooting examples">
-    <h1>Ask SysPilot</h1>
+    <h2>Ask SysPilot</h2>
     <p>Choose a question. These are scripted examples with real diagnostic output from fictional Linux data. No live AI or device access.</p>
     <div className="conversation">
       <div className="questions" role="group" aria-label="Choose a prompt">
@@ -67,6 +67,6 @@ export function Troubleshoot() {
         </div>)}
       </article>
     </div>
-    <p className="scope">These diagnostics belong to the full local development app. The Linux CLI preview covers aggregate readings only. Hosted AI chat requires a configured provider, model and key. Fees may apply.</p>
+    <p className="scope">These diagnostics belong to the full local development app. The terminal examples above show the narrower alpha.3 results. Hosted AI chat requires a configured provider, model and key. Fees may apply.</p>
   </section>;
 }

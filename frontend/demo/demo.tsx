@@ -1,3 +1,4 @@
+import { Terminal } from "./Terminal";
 import { Troubleshoot } from "./Troubleshoot";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -71,8 +72,9 @@ function Demo() {
     <main>
       <nav><b><Pulse/>SysPilot</b>
         <a href={source} rel="noreferrer" target="_blank">Source ↗</a>
-        <a href={source + "/releases/tag/v0.1.0-alpha.2"} rel="noreferrer" target="_blank">Linux CLI ↗</a>
+        <a href={source + "/releases/tag/v0.1.0-alpha.3"} rel="noreferrer" target="_blank">Linux CLI ↗</a>
       </nav>
+      <Terminal/>
       <Troubleshoot/>
       <h2>Linux health at a glance</h2>
       <p>Play a sample workload to see how CPU, memory and disk usage change over time.</p>

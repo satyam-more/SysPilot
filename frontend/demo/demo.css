@@ -54,3 +54,20 @@ article strong { margin-left:auto }
   .trouble > p { font-size:14px }
 }
 #response { scroll-margin-top:90px }
+.terminal h1 { display:flex; align-items:center; flex-wrap:wrap; gap:6px 14px }
+.terminal h1 span { font:600 13px system-ui; letter-spacing:0; color:#83efd1; background:#17332d; padding:6px 10px; border-radius:16px }
+.terminal p { color:#c1ceda; max-width:78ch; margin:10px 0 }
+.switcher { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:18px 0 10px }
+.switcher button { background:#202c39; color:#dce7f4; padding:8px 3px }
+.switcher button:hover { background:#324455 }
+.switcher button[aria-pressed=true] { background:#83efd1; color:#102721 }
+#transcript { background:#101923; border:1px solid #364754; border-radius:14px; overflow-wrap:anywhere }
+#transcript code, #transcript pre { display:block; padding:14px 18px; font:14px/1.6 monospace; white-space:pre-wrap; border-radius:0 }
+#transcript code { color:#8be6ce; background:#182933; border-radius:14px 14px 0 0 }
+#transcript p { font-size:14px; margin:12px 18px }
+.trouble h2 { margin:36px 0 6px }
+@media(max-width:520px){
+  .terminal p { font-size:14px }
+  #transcript code, #transcript pre { padding:12px; font-size:12px }
+  #transcript p { margin:12px }
+}
