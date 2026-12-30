@@ -13,6 +13,7 @@ BOTH = {"some": SOME, "full": dict.fromkeys(SOME, 0.0)}
 CASES = {
     "get_cpu_pressure": ("/proc/pressure/cpu", PSI, {"some": SOME}),
     "get_memory_pressure": ("/proc/pressure/memory", PSI, BOTH),
+    "get_io_pressure": ("/proc/pressure/io", PSI, BOTH),
 }
 
 

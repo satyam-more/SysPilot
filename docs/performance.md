@@ -20,3 +20,4 @@ least one task stalled. Full means all non-idle tasks stalled.
 
 - `get_cpu_pressure` reports tasks waiting for CPU. System CPU full is undefined.
 - `get_memory_pressure` reports memory stalls. It cannot confirm OOM kills.
+- `get_io_pressure` reports I/O stalls without identifying a disk or process.

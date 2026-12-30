@@ -75,6 +75,12 @@ def get_memory_pressure():
     return _pressure("memory")
 
 
+@_tool
+def get_io_pressure():
+    """Linux I/O stall percentages for some or all non-idle tasks."""
+    return _pressure("io")
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
