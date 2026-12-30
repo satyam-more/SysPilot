@@ -21,3 +21,7 @@ least one task stalled. Full means all non-idle tasks stalled.
 - `get_cpu_pressure` reports tasks waiting for CPU. System CPU full is undefined.
 - `get_memory_pressure` reports memory stalls. It cannot confirm OOM kills.
 - `get_io_pressure` reports I/O stalls without identifying a disk or process.
+- `get_cgroup_throttling` reports cumulative periods, throttled periods
+  and microseconds at the visible cgroup v2 mount root. This can differ
+  from the caller's group. Missing CPU controller counters (common at
+  the host root) return invalid_or_oversized. Compare samples over time.

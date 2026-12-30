@@ -14,6 +14,11 @@ CASES = {
     "get_cpu_pressure": ("/proc/pressure/cpu", PSI, {"some": SOME}),
     "get_memory_pressure": ("/proc/pressure/memory", PSI, BOTH),
     "get_io_pressure": ("/proc/pressure/io", PSI, BOTH),
+    "get_cgroup_throttling": (
+        "/sys/fs/cgroup/cpu.stat",
+        "usage_usec 999\nnr_periods 12\nnr_throttled 2\nthrottled_usec 11\n",
+        {"nr_periods": 12, "nr_throttled": 2, "throttled_usec": 11},
+    ),
 }
 
 

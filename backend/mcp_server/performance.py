@@ -81,6 +81,27 @@ def get_io_pressure():
     return _pressure("io")
 
 
+def _counters(path, keys):
+    result = {}
+    for line in _read(path).splitlines():
+        parts = line.split()
+        if parts and parts[0] in keys:
+            key, value = parts
+            if key in result:
+                raise ValueError
+            result[key] = _count(value)
+    if len(result) != len(keys):
+        raise ValueError
+    return result
+
+
+@_tool
+def get_cgroup_throttling():
+    """Cumulative CPU throttling at the visible cgroup v2 mount root."""
+    path = "/sys/fs/cgroup/cpu.stat"
+    return _counters(path, ("nr_periods", "nr_throttled", "throttled_usec"))
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
