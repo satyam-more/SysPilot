@@ -1,4 +1,4 @@
-# SysPilot Linux snapshot · v0.1.0-alpha.5
+# SysPilot Linux snapshot · v0.1.0-alpha.6
 
 **This preview supports a read-only terminal command and read-only MCP over stdio.** Get CPU, memory and root disk usage percentages and uptime in hours without an AI key or a listening port. Use a trusted client on your own Linux machine. A client can forward results to a provider.
 
@@ -57,6 +57,18 @@ Run these local, read-only commands from this directory as a regular Linux user:
 
 They return JSON aggregate readings from fixed Linux kernel files, with no raw lines or process identifiers. PSI requires kernel support; cgroup v2 root counters may be unavailable and can differ from your caller's cgroup. These tools neither diagnose malware nor confirm an OOM kill. See [performance guide](docs/performance.md) for exit codes, data scope, privacy and limitations. These five checks are CLI-only in the minimal archive; the separate development agent exposes them, but the two-tool MCP snapshot is unchanged.
 
+## Five hardware and driver checks (batch 2 of 6)
+
+```bash
+.venv/bin/python -m backend.mcp_server.hardware get_pci_binding
+.venv/bin/python -m backend.mcp_server.hardware get_module_states
+.venv/bin/python -m backend.mcp_server.hardware get_usb_errors
+.venv/bin/python -m backend.mcp_server.hardware get_firmware_warnings
+.venv/bin/python -m backend.mcp_server.hardware get_drm_activation
+```
+
+These local-only checks return aggregate counts, not device identities or raw kernel logs. USB and firmware checks sample up to 256 oldest available kernel records and may return unavailable under normal user permissions. Do not elevate privileges. The sample can omit later messages, and text matches are heuristic. Read the [hardware guide](docs/hardware.md) for the remaining limitations. The full development system agent exposes these tools but is not included in this release.
+
 ## Optional MCP setup
 
 ```bash
@@ -73,7 +85,7 @@ The two aggregate tools are unchanged. A configured client may forward readings 
 
 ## Candidate verification
 
-This preview builds on alpha.4 (`b4176604455fd2613bc6f2f204472f5f5a980dd6`) and the five performance diagnostic implementations in [PR #7](https://github.com/satyam-more/SysPilot/pull/7) (`da03f7dad2669b3b340829eaa309d328a07d06e5`). Independent batch QA passed 19 synthetic checks per tool and 164 mocked full-development regression tests. The release does not include the full development agent. Process ranking and graphics and kernel parsing are adapted from `backend/mcp_server/diagnostics.py` at `93b404da19f087861d90d48cdbda7f74c79745cf`. The release adapter replaces shell pipelines with fixed utility calls, omits VRAM probing and filters output. QA used synthetic processes and utility results on Debian 13 with Python 3.12. Live hardware and provider behavior remain unverified.
+This preview builds on alpha.5 (`e27a3936bf9e429d7019aae92dd88486bb59b2a1`) and adds the five hardware diagnostics from [PR #9](https://github.com/satyam-more/SysPilot/pull/9) (`dee7af5ebfe66da6395e3f458c9b6a6d7335e503`). Independent batch QA passed 18 synthetic checks per tool (90 total) and 205 mocked full-development regression tests. The release does not include the full development agent. Process ranking and graphics and kernel parsing are adapted from `backend/mcp_server/diagnostics.py` at `93b404da19f087861d90d48cdbda7f74c79745cf`. The release adapter replaces shell pipelines with fixed utility calls, omits VRAM probing and filters output. QA used synthetic processes and utility results on Debian 13 with Python 3.12. Live hardware and provider behavior remain unverified.
 
 ## Team and license
 
