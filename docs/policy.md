@@ -17,3 +17,4 @@ overall safety, compliance or malware status.
 
 - `get_aslr_policy` — Reports the system address randomization default. Individual programs may differ. Modes include `disabled`, `partial`, `includes_heap`.
 - `get_lockdown_policy` — Requires the standard three-mode securityfs format. This does not verify Secure Boot. Modes include `none`, `integrity`, `confidentiality`.
+- `get_selinux_policy` — Covers the global SELinux mode only. Individual domains can differ. Other security modules are outside scope. Modes include `permissive`, `enforcing`.

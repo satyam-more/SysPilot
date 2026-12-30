@@ -48,6 +48,15 @@ def get_lockdown_policy():
     })
 
 
+@_tool
+def get_selinux_policy():
+    """Report the visible SELinux enforcement without changing it."""
+    return _policy("/sys/fs/selinux/enforce", {
+        "0": "permissive",
+        "1": "enforcing",
+    })
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

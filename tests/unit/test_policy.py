@@ -17,6 +17,10 @@ CASES = {
         "none [integrity] confidentiality": "integrity",
         "none integrity [confidentiality]": "confidentiality",
     }),
+    "get_selinux_policy": ("/sys/fs/selinux/enforce", {
+        "0": "permissive",
+        "1": "enforcing",
+    }),
 }
 
 
