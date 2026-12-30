@@ -18,3 +18,5 @@ Before publishing, verify the archive manifest, digest, clean install and synthe
 - Alpha.7 candidate adds five network CLI tools from PR #10. 57 new independent cases, 309 mocked full-development tests; 100% executable-line and 92% measured conditional-bytecode branch coverage for network module. No live hardware/network/provider or standalone MCP validation.
 
 - Alpha.8 candidate adds five storage CLI tools from PR #12. 62 independent cases, 425 mocked regression tests; storage 100% executable lines and 95.83% conditional-bytecode branches. No live disk/hardware/provider or standalone MCP verification.
+
+- Alpha.9 candidate adds defensive policy CLI tools from PR #14. 80 independent cases, 575 mocked regression tests; policy 100% executable lines and 88.89% conditional-bytecode branches. No real system settings were inspected or changed; no provider or standalone MCP validation.
