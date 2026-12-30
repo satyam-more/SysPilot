@@ -2,23 +2,23 @@
 
 **[Try the interactive web demo](https://syspilot-demo.pages.dev)** — explore example questions about RAM-heavy processes, suspicious process activity, graphics drivers, kernel warnings, and slow boot services. The demo includes recorded alpha.3 CLI results and scripted explanations using synthetic Linux data, not live AI or device access. No API key is required to try it.
 
-**[Download the Linux preview · v0.1.0-alpha.4](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.4)**
+**[Download the Linux preview · v0.1.0-alpha.5](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.5)**
 
 Check CPU, memory, root disk usage and uptime from the terminal or a read-only MCP client over stdio. Both paths run locally without an AI key. A connected client may forward readings to an external provider.
 
 ## Try the Linux preview
 
-Download [SysPilot-snapshot-0.1.0-alpha.4.tar.gz](https://github.com/satyam-more/SysPilot/releases/download/v0.1.0-alpha.4/SysPilot-snapshot-0.1.0-alpha.4.tar.gz). On Linux with Python 3.12 and venv, run these commands from the download directory as a regular user.
+Download [SysPilot-snapshot-0.1.0-alpha.5.tar.gz](https://github.com/satyam-more/SysPilot/releases/download/v0.1.0-alpha.5/SysPilot-snapshot-0.1.0-alpha.5.tar.gz). On Linux with Python 3.12 and venv, run these commands from the download directory as a regular user.
 
 ```bash
-tar -xzf SysPilot-snapshot-0.1.0-alpha.4.tar.gz
-cd SysPilot-snapshot-0.1.0-alpha.4
+tar -xzf SysPilot-snapshot-0.1.0-alpha.5.tar.gz
+cd SysPilot-snapshot-0.1.0-alpha.5
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-snapshot.txt
 .venv/bin/python -m backend.snapshot_cli
 ```
 
-The alpha.4 download also includes optional **read-only local diagnostics**. Run from the extracted archive directory:
+The alpha.5 download also includes optional **read-only local diagnostics**. Run from the extracted archive directory:
 
 ```bash
 .venv/bin/python -m backend.diagnostic_cli ram --show-names
@@ -27,9 +27,11 @@ The alpha.4 download also includes optional **read-only local diagnostics**. Run
 .venv/bin/python -m backend.diagnostic_cli kernel
 ```
 
-These checks show the top visible RAM/CPU consumers, recognized graphics drivers and a count of recent kernel warnings/errors. `--show-names` is optional and local only; keep named output private. Alpha.4 bounds GPU/kernel utility capture, handles timeouts and skips invalid process rows before ranking. Missing utilities or restricted logs may make diagnostics unavailable. Do not elevate permissions. Resource usage does not establish malware. These checks are CLI-only; the two-tool MCP profile remains unchanged. Live hardware testing of alpha.4 is outstanding.
+These checks show the top visible RAM/CPU consumers, recognized graphics drivers and a count of recent kernel warnings/errors. `--show-names` is optional and local only; keep named output private. Alpha.4 introduced bounded GPU/kernel utility capture, handles timeouts and skips invalid process rows before ranking. Missing utilities or restricted logs may make diagnostics unavailable. Do not elevate permissions. Resource usage does not establish malware. These checks are CLI-only; the two-tool MCP profile remains unchanged. Live hardware testing of alpha.5 is outstanding.
 
-For the optional MCP check, run `.venv/bin/python scripts/check_mcp.py --snapshot` in the same directory. Expect a successful ping and two tools. The [preview README](https://github.com/satyam-more/SysPilot/blob/v0.1.0-alpha.4/README.md) covers client setup and limitations.
+The alpha.5 archive also includes five new local Linux performance checks (CPU, memory and I/O pressure, cgroup throttling, runnable and blocked task counts). See the [performance guide](https://github.com/satyam-more/SysPilot/blob/v0.1.0-alpha.5/docs/performance.md) for commands and limitations. These are CLI-only in the minimal release.
+
+For the optional MCP check, run `.venv/bin/python scripts/check_mcp.py --snapshot` in the same directory. Expect a successful ping and two tools. The [preview README](https://github.com/satyam-more/SysPilot/blob/v0.1.0-alpha.5/README.md) covers client setup and limitations.
 
 ## Development browser app
 
