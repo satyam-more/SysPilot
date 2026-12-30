@@ -29,3 +29,6 @@ No check proves connectivity or identifies malware.
   files and fixed systemd-resolved, NetworkManager or resolvconf targets
   under /run are supported. Scoped IPv6 entries count as unsupported.
   A loopback stub may be intentional. This does not test DNS resolution.
+- `get_tcp_retransmissions` reads cumulative RetransSegs and AttemptFails
+  from /proc/net/snmp (64 KiB). Changes can suggest transport issues.
+  Counts alone cannot identify a cause or establish firewall status.

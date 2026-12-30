@@ -141,6 +141,18 @@ def get_resolver_config():
     return {"literal_entries": valid, "loopback": loopback, "unsupported": unsupported}
 
 
+@_tool
+def get_tcp_retransmissions():
+    """Report cumulative TCP retransmitted segments and failed connection attempts."""
+    rows = [line.split()[1:] for line in _read("/proc/net/snmp", 65536).splitlines()
+            if line.startswith("Tcp:")]
+    keys, values = rows
+    if len(keys) != len(values) or len(keys) != len(set(keys)):
+        raise ValueError
+    return {"retransmitted_segments": _counter(values[keys.index("RetransSegs")]),
+            "failed_attempts": _counter(values[keys.index("AttemptFails")])}
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

@@ -35,6 +35,10 @@ CASES = {
         "search PRIVATE\nnameserver ::1 # PRIVATE\nnameserver 192.0.2.3\nnameserver PRIVATE\n",
         dict(literal_entries=2, loopback=1, unsupported=1),
     ),
+    "get_tcp_retransmissions": (
+        "/proc/net/snmp", "Tcp: AttemptFails MaxConn RetransSegs\nTcp: 8 -1 42\n",
+        dict(retransmitted_segments=42, failed_attempts=8),
+    ),
 }
 
 
@@ -131,3 +135,9 @@ def test_stub(fake):
     net.open.return_value = io.BytesIO(b"nameserver 127.0.0.53")
     assert net.get_resolver_config()["loopback"] == 1
     assert net.open.call_args.args[0] == "/run/systemd/resolve/stub-resolv.conf"
+
+
+@pytest.mark.parametrize("sample", [b"", b"Tcp: RetransSegs\nTcp: 9", b"Tcp: a a\nTcp: 2 3"])
+def test_incomplete_tcp(fake, sample):
+    net.open.return_value = io.BytesIO(sample)
+    assert net.get_tcp_retransmissions() == {"status": "invalid_or_oversized"}
