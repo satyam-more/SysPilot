@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from backend.mcp_server import actions, diagnostics, fixes
+from backend.mcp_server import actions, diagnostics, fixes, performance
 
 # name -> (callable, json-schema parameters)
 _TOOLS: dict[str, dict[str, Any]] = {
@@ -243,6 +243,14 @@ _TOOLS: dict[str, dict[str, Any]] = {
 }
 
 
+for _name, _fn in performance.TOOLS.items():
+    _TOOLS[_name] = {
+        "fn": _fn,
+        "description": _fn.__doc__,
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+    }
+
+
 def tool_schemas() -> list[dict]:
     """OpenAI function-calling tool schemas for the system agent."""
     return [
@@ -260,6 +268,8 @@ def tool_schemas() -> list[dict]:
 
 def execute(name: str, args: dict) -> Any:
     """Run a tool by name with kwargs. Returns a JSON-serialisable result."""
+    if name in performance.TOOLS and (type(args) is not dict or args):
+        return {"error": "Expected an empty object"}
     spec = _TOOLS.get(name)
     if spec is None:
         return {"error": f"Unknown tool: {name}"}
