@@ -9,6 +9,11 @@ from backend.mcp_server import agent_tools, storage as st
 
 CASES = {
     "get_root_inodes": ("/", "", dict(total=80, free=20, used_percent=75.0)),
+    "get_readonly_mounts": (
+        "/proc/self/mountinfo",
+        "1 0 0:1 / /PRIVATE ro,nodev - ext4 PRIVATE rw\n2 0 0:2 / / rw - tmpfs PRIVATE ro",
+        dict(mounts=2, read_only=1),
+    ),
 }
 
 
@@ -72,3 +77,12 @@ def test_errors(name, fake, err, status, capsys):
 def test_bad_inodes(fake, total, free):
     fake.statvfs.return_value = SimpleNamespace(f_files=total, f_ffree=free)
     assert st.get_root_inodes()["status"] != "ok"
+
+
+@pytest.mark.parametrize("data", [
+    b"", b"x" * 262145, b"\xff", b"PRIVATE", b"a - b", b"a b c d e ro - x",
+    b"a b c d e ro,rw - x y z", b"a b c d e nodev - x y z",
+])
+def test_invalid_mounts(fake, data):
+    st.open.return_value = io.BytesIO(data)
+    assert st.get_readonly_mounts()["status"] != "ok"

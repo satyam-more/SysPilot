@@ -5,6 +5,7 @@ import sys
 from functools import wraps
 
 TOOLS = {}
+FLAGS = os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW
 
 
 def _tool(fn):
@@ -33,6 +34,33 @@ def get_root_inodes():
     if not 0 <= free <= total < 2**64:
         raise ValueError
     return {"total": total, "free": free, "used_percent": round(100 * (total - free) / total, 2)}
+
+
+def _read(path, limit):
+    with open(path, "rb", opener=lambda p, _: os.open(p, FLAGS)) as stream:
+        data = stream.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError
+    return data.decode("ascii")
+
+
+@_tool
+def get_readonly_mounts():
+    """Count visible mounts with the read-only mount flag, including virtual mounts."""
+    rows = _read("/proc/self/mountinfo", 262144).splitlines()
+    if not rows:
+        raise OSError
+    readonly = 0
+    for row in rows:
+        left, right = row.split(" - ", 1)
+        fields = left.split()
+        if len(fields) < 6 or len(right.split()) < 3:
+            raise ValueError
+        modes = set(fields[5].split(",")) & {"ro", "rw"}
+        if len(modes) != 1:
+            raise ValueError
+        readonly += int("ro" in modes)
+    return {"mounts": len(rows), "read_only": readonly}
 
 
 def main(argv):

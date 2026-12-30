@@ -14,3 +14,6 @@ guarantee. No disk probes, directory scans, repairs or SMART checks.
 - `get_root_inodes` uses one statvfs call on the root filesystem.
   Free inodes may include reserved capacity. Zero or unspecified totals
   return unavailable. Other mounts and user quotas are outside scope.
+- `get_readonly_mounts` counts per-mount ro flags in /proc/self/mountinfo
+  (256 KiB), including virtual and bind mounts. Read-only may be intended.
+  Superblock flags and permissions can further restrict writes.
