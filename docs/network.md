@@ -18,3 +18,6 @@ No check proves connectivity or identifies malware.
   interfaces except lo. Up does not establish internet access. At most
   256 entries and 32 bytes per attribute. Nonstandard interface names
   outside ASCII letters, digits, dots, underscores and hyphens fail closed.
+- `get_packet_faults` sums receive and transmit errors and drops from
+  /proc/net/dev (64 KiB) except lo. Virtual links can double count.
+  Compare samples over time and allow for interface resets.

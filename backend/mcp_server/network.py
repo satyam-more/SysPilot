@@ -53,6 +53,35 @@ def get_link_states():
     return counts
 
 
+def _counter(value):
+    if not re.fullmatch(r"[0-9]{1,20}", value) or int(value) >= 2**64:
+        raise ValueError
+    return int(value)
+
+
+@_tool
+def get_packet_faults():
+    """Sum receive and transmit errors and drops across interfaces except lo."""
+    first, second, *rows = _read("/proc/net/dev", 65536).splitlines()
+    if first.split() != ["Inter-|", "Receive", "|", "Transmit"]:
+        raise ValueError
+    if second.replace("|", " ").split() != (
+        "face bytes packets errs drop fifo frame compressed multicast "
+        "bytes packets errs drop fifo colls carrier compressed"
+    ).split():
+        raise ValueError
+    totals = dict.fromkeys(("rx_errors", "rx_drops", "tx_errors", "tx_drops"), 0)
+    for row in rows:
+        name, fields = row.split(":", 1)
+        values = [_counter(field) for field in fields.split()]
+        if not name.strip() or len(values) != 16:
+            raise ValueError
+        if name.strip() != "lo":
+            for key, index in zip(totals, (2, 3, 10, 11)):
+                totals[key] += values[index]
+    return totals
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

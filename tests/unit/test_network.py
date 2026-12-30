@@ -13,6 +13,14 @@ CASES = {
         "/sys/class/net/PRIVATE/operstate", "up\n",
         dict(up=1, down=0, lowerlayerdown=0, dormant=0, testing=0, unknown=0, notpresent=0),
     ),
+    "get_packet_faults": (
+        "/proc/net/dev",
+        "Inter-| Receive | Transmit\n"
+        " face |bytes packets errs drop fifo frame compressed multicast|bytes packets errs drop fifo colls carrier compressed\n"
+        " lo: 0 0 7 7 0 0 0 0 0 0 7 7 0 0 0 0\n"
+        " PRIVATE: 0 0 1 2 0 0 0 0 0 0 3 4 0 0 0 0\n",
+        dict(rx_errors=1, rx_drops=2, tx_errors=3, tx_drops=4),
+    ),
 }
 
 
@@ -82,3 +90,9 @@ def test_unsafe_link(fake, entry):
 def test_limit(fake):
     fake.scandir.return_value.__enter__.return_value = [SimpleNamespace(name="lo")] * 257
     assert net.get_link_states() == {"status": "invalid_or_oversized"}
+
+
+def test_bad_packet_count(fake):
+    sample = CASES["get_packet_faults"][1].replace("1 2", "-1 2")
+    net.open.return_value = io.BytesIO(sample.encode())
+    assert net.get_packet_faults()["status"] == "invalid_or_oversized"
