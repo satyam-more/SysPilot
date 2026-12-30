@@ -1,0 +1,74 @@
+import io
+import json
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+import pytest
+
+from backend.mcp_server import agent_tools, storage as st
+
+CASES = {
+    "get_root_inodes": ("/", "", dict(total=80, free=20, used_percent=75.0)),
+}
+
+
+@pytest.fixture
+def fake(monkeypatch):
+    os = MagicMock()
+    os.statvfs.return_value = SimpleNamespace(f_files=80, f_ffree=20)
+    monkeypatch.setattr(st, "os", os)
+    monkeypatch.setattr(st, "open", MagicMock(), raising=False)
+
+    return os
+
+
+@pytest.mark.parametrize("name", CASES)
+@pytest.mark.parametrize("cli", [True, False])
+def test_entry(name, cli, fake, capsys):
+    path, data, expected = CASES[name]
+    st.open.return_value = io.BytesIO(data.encode())
+    if cli:
+        assert st.main([name]) == 0
+        result = json.loads(capsys.readouterr().out)
+    else:
+        result = agent_tools.execute(name, {})
+    assert result == {"status": "ok", **expected}
+    if path == "/":
+        fake.statvfs.assert_called_once_with("/")
+    else:
+        assert st.open.call_args.args == (path, "rb")
+        assert st.open.return_value.closed
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_contract(name, fake, capsys):
+    assert agent_tools._TOOLS[name]["parameters"] == {
+        "type": "object", "properties": {}, "additionalProperties": False,
+    }
+    for args in (None, [], {"path": "PRIVATE"}, {"device": "PRIVATE"}):
+        assert agent_tools.execute(name, args) == {"error": "Expected an empty object"}
+    for argv in ([], [name, "PRIVATE"], ["PRIVATE"]):
+        assert st.main(argv) == 2
+    assert "PRIVATE" not in capsys.readouterr().err
+    fake.statvfs.assert_not_called()
+    fake.open.assert_not_called()
+    st.open.assert_not_called()
+
+
+@pytest.mark.parametrize("name", CASES)
+@pytest.mark.parametrize("err,status", [
+    (PermissionError, "permission_denied"),
+    (FileNotFoundError, "unavailable"),
+    (ValueError, "invalid_or_oversized"),
+])
+def test_errors(name, fake, err, status, capsys):
+    for fn in (fake.statvfs, fake.open, st.open):
+        fn.side_effect = err("PRIVATE")
+    assert st.main([name]) == 1
+    assert json.loads(capsys.readouterr().out) == {"status": status}
+
+
+@pytest.mark.parametrize("total,free", [(0, 0), (2**64-1, 0), (5, -1), (5, 6), (2**64, 0)])
+def test_bad_inodes(fake, total, free):
+    fake.statvfs.return_value = SimpleNamespace(f_files=total, f_ffree=free)
+    assert st.get_root_inodes()["status"] != "ok"
