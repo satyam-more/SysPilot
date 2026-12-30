@@ -13,6 +13,10 @@ CASES = {
         [b"PCI_SLOT_NAME=0000:00:01.0\nDRIVER=PRIVATE", b"PCI_SLOT_NAME=0000:00:02.0"],
         {"bound": 1, "no_driver_reported": 1},
     ),
+    "get_module_states": (
+        [], [b"PRIVATE 10 2 - Live 0x123\nx 10 1 - Loading 0x123\ny 1 2 - Unloading 0x123"],
+        {"live": 1, "loading": 1, "unloading": 1},
+    ),
 }
 
 
@@ -93,3 +97,8 @@ def test_bad_pci(fake, data):
     entries(fake, ["0000:00:01.0"])
     hw.open.side_effect = [io.BytesIO(data)]
     assert hw.get_pci_binding() == {"status": "invalid_or_oversized"}
+
+
+def test_invalid_module(fake):
+    hw.open.side_effect = [io.BytesIO(b"PRIVATE 2 3 - Wrong 0")]
+    assert hw.get_module_states() == {"status": "invalid_or_oversized"}

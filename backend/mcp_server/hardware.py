@@ -61,6 +61,18 @@ def get_pci_binding():
     return {"bound": bound, "no_driver_reported": missing}
 
 
+@_tool
+def get_module_states():
+    """Count live, loading and unloading kernel modules."""
+    counts = {"live": 0, "loading": 0, "unloading": 0}
+    for line in _read("/proc/modules", 262144).splitlines():
+        fields = line.split()
+        if len(fields) < 6 or fields[4] not in ("Live", "Loading", "Unloading"):
+            raise ValueError
+        counts[fields[4].lower()] += 1
+    return counts
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

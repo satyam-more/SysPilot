@@ -16,3 +16,5 @@ one extra detection byte. No kernel response time guarantee.
 
 - `get_pci_binding` checks PCI function uevents (4 KiB each). A missing
   driver can be intentional. Binding does not prove a driver is working.
+- `get_module_states` counts states in /proc/modules (256 KiB).
+  Built-in drivers are excluded. Loading and unloading may be transient.
