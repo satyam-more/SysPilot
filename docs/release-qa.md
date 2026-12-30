@@ -14,3 +14,5 @@ python -m pytest tests/unit/test_diagnostic_cli.py tests/unit/test_snapshot_cli.
 ```
 
 Before publishing, verify the archive manifest, digest, clean install and synthetic CLI responses. Test the published download again after release. For rollback, disconnect the client and reinstall a verified earlier release in a new directory. Never move an existing tag.
+
+- Alpha.7 candidate adds five network CLI tools from PR #10. 57 new independent cases, 309 mocked full-development tests; 100% executable-line and 92% measured conditional-bytecode branch coverage for network module. No live hardware/network/provider or standalone MCP validation.
