@@ -21,3 +21,6 @@ No check proves connectivity or identifies malware.
 - `get_packet_faults` sums receive and transmit errors and drops from
   /proc/net/dev (64 KiB) except lo. Virtual links can double count.
   Compare samples over time and allow for interface resets.
+- `get_ipv4_defaults` counts IPv4 default rows and those marked up without
+  a reject flag in /proc/net/route (64 KiB). Excludes IPv6 and cannot
+  account for policy routing or confirm gateway reachability.

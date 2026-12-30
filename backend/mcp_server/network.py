@@ -82,6 +82,28 @@ def get_packet_faults():
     return totals
 
 
+@_tool
+def get_ipv4_defaults():
+    """Count IPv4 default routes and those marked up without a reject flag."""
+    header, *rows = _read("/proc/net/route", 65536).splitlines()
+    if header.split() != "Iface Destination Gateway Flags RefCnt Use Metric Mask MTU Window IRTT".split():
+        raise ValueError
+    total = up = 0
+    for row in rows:
+        fields = row.split()
+        if len(fields) != 11 or not re.fullmatch(r"[0-9A-Fa-f]{1,8}", fields[3]):
+            raise ValueError
+        for i in (1, 2, 7):
+            if not re.fullmatch(r"[0-9A-Fa-f]{8}", fields[i]):
+                raise ValueError
+        if fields[1] == fields[7] == "00000000":
+            total += 1
+            flags = int(fields[3], 16)
+            if flags & 1 and not flags & 0x200:
+                up += 1
+    return {"defaults": total, "up_nonreject": up}
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

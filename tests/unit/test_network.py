@@ -21,6 +21,15 @@ CASES = {
         " PRIVATE: 0 0 1 2 0 0 0 0 0 0 3 4 0 0 0 0\n",
         dict(rx_errors=1, rx_drops=2, tx_errors=3, tx_drops=4),
     ),
+    "get_ipv4_defaults": (
+        "/proc/net/route",
+        "Iface Destination Gateway Flags RefCnt Use Metric Mask MTU Window IRTT\n"
+        "PRIVATE 00000000 01020304 0003 0 0 0 00000000 0 0 0\n"
+        "PRIVATE 00000000 00000000 0201 0 0 0 00000000 0 0 0\n"
+        "PRIVATE 00000000 00000000 0000 0 0 0 00000000 0 0 0\n"
+        "PRIVATE 00000000 00000000 0001 0 0 0 00FFFFFF 0 0 0\n",
+        dict(defaults=3, up_nonreject=1),
+    ),
 }
 
 
@@ -96,3 +105,9 @@ def test_bad_packet_count(fake):
     sample = CASES["get_packet_faults"][1].replace("1 2", "-1 2")
     net.open.return_value = io.BytesIO(sample.encode())
     assert net.get_packet_faults()["status"] == "invalid_or_oversized"
+
+
+def test_bad_route(fake):
+    sample = CASES["get_ipv4_defaults"][1].replace("0003", "PRIVATE")
+    net.open.return_value = io.BytesIO(sample.encode())
+    assert net.get_ipv4_defaults()["status"] == "invalid_or_oversized"
