@@ -1,4 +1,4 @@
-# SysPilot Linux snapshot · v0.1.0-alpha.6
+# SysPilot Linux snapshot · v0.1.0-alpha.7
 
 **This preview supports a read-only terminal command and read-only MCP over stdio.** Get CPU, memory and root disk usage percentages and uptime in hours without an AI key or a listening port. Use a trusted client on your own Linux machine. A client can forward results to a provider.
 
@@ -69,6 +69,18 @@ They return JSON aggregate readings from fixed Linux kernel files, with no raw l
 
 These local-only checks return aggregate counts, not device identities or raw kernel logs. USB and firmware checks sample up to 256 oldest available kernel records and may return unavailable under normal user permissions. Do not elevate privileges. The sample can omit later messages, and text matches are heuristic. Read the [hardware guide](docs/hardware.md) for the remaining limitations. The full development system agent exposes these tools but is not included in this release.
 
+## Five network checks (batch 3 of 6)
+
+```bash
+.venv/bin/python -m backend.mcp_server.network get_link_states
+.venv/bin/python -m backend.mcp_server.network get_packet_faults
+.venv/bin/python -m backend.mcp_server.network get_ipv4_defaults
+.venv/bin/python -m backend.mcp_server.network get_resolver_config
+.venv/bin/python -m backend.mcp_server.network get_tcp_retransmissions
+```
+
+These local-only checks return aggregate link states, errors and drops, IPv4 default-route counts, resolver configuration counts and TCP retransmission/failed connection counts. They make no external requests and return no raw interface names, IP addresses or DNS names. They cannot prove connectivity or firewall status. See [network guide](docs/network.md) for scope and limits.
+
 ## Optional MCP setup
 
 ```bash
@@ -85,7 +97,7 @@ The two aggregate tools are unchanged. A configured client may forward readings 
 
 ## Candidate verification
 
-This preview builds on alpha.5 (`e27a3936bf9e429d7019aae92dd88486bb59b2a1`) and adds the five hardware diagnostics from [PR #9](https://github.com/satyam-more/SysPilot/pull/9) (`dee7af5ebfe66da6395e3f458c9b6a6d7335e503`). Independent batch QA passed 18 synthetic checks per tool (90 total) and 205 mocked full-development regression tests. The release does not include the full development agent. Process ranking and graphics and kernel parsing are adapted from `backend/mcp_server/diagnostics.py` at `93b404da19f087861d90d48cdbda7f74c79745cf`. The release adapter replaces shell pipelines with fixed utility calls, omits VRAM probing and filters output. QA used synthetic processes and utility results on Debian 13 with Python 3.12. Live hardware and provider behavior remain unverified.
+This preview builds on the reviewed alpha.6 candidate (`3fcb6867f0690c9ebe2553367e2ccb7ce9b355b4`) and adds the five network diagnostics from [PR #10](https://github.com/satyam-more/SysPilot/pull/10) (`746165f0888fa303aca73eeea0d14b2deca90e2c`). Independent QA added 57 fixture cases; 309 mocked full-development regression tests passed. The [white-box QA report](https://github.com/satyam-more/SysPilot/blob/6d479e099a642e6eb8e7132506a9da1c28c37bd8/docs/diagnostic-qa.md) measures 100% executable-line and 92% conditional-bytecode branch-outcome coverage of the network module, not the full app. The release does not include the full development agent. Process ranking and graphics and kernel parsing are adapted from `backend/mcp_server/diagnostics.py` at `93b404da19f087861d90d48cdbda7f74c79745cf`. The release adapter replaces shell pipelines with fixed utility calls, omits VRAM probing and filters output. QA used synthetic processes and utility results on Debian 13 with Python 3.12. Live hardware and provider behavior remain unverified.
 
 ## Team and license
 
