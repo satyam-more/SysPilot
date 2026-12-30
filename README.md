@@ -1,4 +1,4 @@
-# SysPilot Linux snapshot · v0.1.0-alpha.8
+# SysPilot Linux snapshot · v0.1.0-alpha.9
 
 **This preview supports a read-only terminal command and read-only MCP over stdio.** Get CPU, memory and root disk usage percentages and uptime in hours without an AI key or a listening port. Use a trusted client on your own Linux machine. A client can forward results to a provider.
 
@@ -93,6 +93,18 @@ These local-only checks return aggregate link states, errors and drops, IPv4 def
 
 These checks return aggregate inode use, read-only mount counts, Linux MD RAID slot-map redundancy, possible filesystem warning/error counts and cumulative mean I/O timing. They are not SMART tests and cannot establish disk health. Kernel warning access may be restricted; leave permissions unchanged. See [storage guide](docs/storage.md) for limits. No raw file names, paths, device IDs, or error messages are printed.
 
+## Five defensive security policy checks (batch 5 of 6)
+
+```bash
+.venv/bin/python -m backend.mcp_server.policy get_aslr_policy
+.venv/bin/python -m backend.mcp_server.policy get_lockdown_policy
+.venv/bin/python -m backend.mcp_server.policy get_selinux_policy
+.venv/bin/python -m backend.mcp_server.policy get_yama_policy
+.venv/bin/python -m backend.mcp_server.policy get_unprivileged_bpf_policy
+```
+
+These read-only policy indicators read fixed configuration settings and report only recognized modes. They do not change any settings, load programs or establish overall system safety or malware status. Missing data never implies a disabled policy. Keep security settings private; no provider is involved in the local CLI. See [policy guide](docs/policy.md) for scope and exit codes.
+
 ## Optional MCP setup
 
 ```bash
@@ -109,7 +121,7 @@ The two aggregate tools are unchanged. A configured client may forward readings 
 
 ## Candidate verification
 
-This preview builds on the reviewed alpha.7 candidate (`2c831c4c902c862226ea37177c1180afd894551a`) and adds the five storage diagnostics from [PR #12](https://github.com/satyam-more/SysPilot/pull/12) (`cee1b985acb386c9a294507796f85204250a6d16`). Independent QA added 62 fixture cases; 425 mocked full-development regression tests passed. The [white-box QA report](https://github.com/satyam-more/SysPilot/blob/6dcf479e9c5da4723af2f73133b337d41cb9e1a0/docs/diagnostic-qa.md) measures 100% executable-line and 95.83% conditional-bytecode branch-outcome coverage of the storage module, not the full app. The release does not include the full development agent. Process ranking and graphics and kernel parsing are adapted from `backend/mcp_server/diagnostics.py` at `93b404da19f087861d90d48cdbda7f74c79745cf`. The release adapter replaces shell pipelines with fixed utility calls, omits VRAM probing and filters output. QA used synthetic processes and utility results on Debian 13 with Python 3.12. Live hardware and provider behavior remain unverified.
+This preview builds on the reviewed alpha.8 candidate (`9f481d70acdd7e72a5bf87525de76025e6176e51`) and adds five defensive security policy indicators from [PR #14](https://github.com/satyam-more/SysPilot/pull/14) (`008dec3cfbb81a37e8d54658ab5ed7de3b88c86f`). Independent QA added 80 fixture cases; 575 mocked full-development regression tests passed. The [white-box QA report](https://github.com/satyam-more/SysPilot/blob/456e643a3b754abf19f97a202a6eb003b7e8c732/docs/diagnostic-qa.md) measures 100% executable-line and 88.89% conditional-bytecode branch-outcome coverage of the policy module, not the full app. The release does not include the full development agent. Process ranking and graphics and kernel parsing are adapted from `backend/mcp_server/diagnostics.py` at `93b404da19f087861d90d48cdbda7f74c79745cf`. The release adapter replaces shell pipelines with fixed utility calls, omits VRAM probing and filters output. QA used synthetic processes and utility results on Debian 13 with Python 3.12. Live hardware and provider behavior remain unverified.
 
 ## Team and license
 
