@@ -1,0 +1,18 @@
+# Linux reliability indicators
+
+From a Python 3.10+ checkout run
+`python -m backend.mcp_server.reliability get_file_handle_use`
+or substitute another tool below. The local CLI uses only the standard
+library. Agent calls require an empty JSON object and may forward
+aggregate results to a configured provider at a cost.
+
+Exit 0 means collection succeeded. Exit 1 means permission_denied,
+unavailable or invalid_or_oversized. Exit 2 means invalid usage.
+Requires trusted kernel and runtime mounts. Container views may be
+incomplete or host-wide. Reads allow one overflow byte beyond the limits
+below. Kernel response times are unbounded. Results cannot establish a
+cause, prove malware or guarantee service health.
+
+- `get_file_handle_use` reads file-nr (128 bytes). Allocated minus unused
+  represents system file handles. The ceiling is system-wide. Individual
+  processes can exhaust their descriptor limits independently.

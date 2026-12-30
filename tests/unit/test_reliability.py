@@ -1,0 +1,79 @@
+import io
+import json
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+import pytest
+
+from backend.mcp_server import agent_tools, reliability as rel
+
+CASES = {
+    "get_file_handle_use": (
+        {"/proc/sys/fs/file-nr": b"33\t3\t4096\n"}, dict(in_use=30, limit=4096),
+    ),
+}
+
+
+@pytest.fixture
+def fake(monkeypatch):
+    os = MagicMock()
+    os.lstat.return_value = SimpleNamespace(st_mode=0o100644)
+    monkeypatch.setattr(rel, "os", os)
+    monkeypatch.setattr(rel, "open", MagicMock(), raising=False)
+    return os
+
+
+@pytest.mark.parametrize("name", CASES)
+@pytest.mark.parametrize("cli", [True, False])
+def test_entry(name, cli, fake, capsys):
+    inputs, expected = CASES[name]
+    streams = [io.BytesIO(data) for data in inputs.values()]
+    rel.open.side_effect = streams
+    if cli:
+        assert rel.main([name]) == 0
+        result = json.loads(capsys.readouterr().out)
+    else:
+        result = agent_tools.execute(name, {})
+    assert result == {"status": "ok", **expected}
+    assert [c.args for c in rel.open.call_args_list] == [(p, "rb") for p in inputs]
+    assert all(s.closed for s in streams)
+    if not inputs:
+        fake.lstat.assert_called_once_with("/run/systemd/timesync/synchronized")
+    else:
+        fake.lstat.assert_not_called()
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_contract(name, fake, capsys):
+    assert agent_tools._TOOLS[name]["parameters"] == {
+        "type": "object", "properties": {}, "additionalProperties": False,
+    }
+    for args in (None, [], {"path": "PRIVATE"}, {"command": "PRIVATE"}):
+        assert agent_tools.execute(name, args) == {"error": "Expected an empty object"}
+    for argv in ([], [name, "PRIVATE"], ["PRIVATE"]):
+        assert rel.main(argv) == 2
+    assert "PRIVATE" not in capsys.readouterr().err
+    fake.lstat.assert_not_called()
+    rel.open.assert_not_called()
+
+
+@pytest.mark.parametrize("name", CASES)
+@pytest.mark.parametrize("err,status", [
+    (PermissionError, "permission_denied"),
+    (FileNotFoundError, "unavailable"),
+    (ValueError, "invalid_or_oversized"),
+])
+def test_errors(name, fake, err, status, capsys):
+    for fn in (fake.lstat, rel.open):
+        fn.side_effect = err("PRIVATE")
+    assert rel.main([name]) == 1
+    assert json.loads(capsys.readouterr().out) == {"status": status}
+
+
+@pytest.mark.parametrize("data", [
+    b"", b"PRIVATE", b"1 2 3", b"1 0 0", b"1 0 18446744073709551616",
+    b"1 0 -1", b"x" * 129, b"\xff",
+])
+def test_bad_handles(fake, data):
+    rel.open.return_value = io.BytesIO(data)
+    assert rel.get_file_handle_use() == {"status": "invalid_or_oversized"}

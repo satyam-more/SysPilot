@@ -1,0 +1,62 @@
+"""Local, aggregate Linux reliability checks on trusted kernel mounts."""
+import json
+import os
+import re
+import sys
+from functools import wraps
+
+TOOLS = {}
+FLAGS = os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW
+
+
+def _tool(fn):
+    @wraps(fn)
+    def checked():
+        try:
+            return {"status": "ok", **fn()}
+        except PermissionError:
+            return {"status": "permission_denied"}
+        except OSError:
+            return {"status": "unavailable"}
+        except ValueError:
+            return {"status": "invalid_or_oversized"}
+
+    TOOLS[fn.__name__] = checked
+    return checked
+
+
+def _read(path, limit):
+    with open(path, "rb", opener=lambda p, _: os.open(p, FLAGS)) as stream:
+        data = stream.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError
+    return data.decode("ascii")
+
+
+def _count(text):
+    if not re.fullmatch(r"[0-9]{1,20}", text) or int(text) >= 2**64:
+        raise ValueError
+    return int(text)
+
+
+@_tool
+def get_file_handle_use():
+    """Report system file handle use and the configured ceiling."""
+    fields = _read("/proc/sys/fs/file-nr", 128).split()
+    allocated, unused, limit = map(_count, fields)
+    if unused > allocated or not limit:
+        raise ValueError
+    return {"in_use": allocated - unused, "limit": limit}
+
+
+def main(argv):
+    if len(argv) != 1 or argv[0] not in TOOLS:
+        print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
+        return 2
+    result = TOOLS[argv[0]]()
+    print(json.dumps(result, sort_keys=True))
+    return 0 if result["status"] == "ok" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
