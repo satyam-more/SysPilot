@@ -48,14 +48,14 @@
   gap: 12px;
   margin-block: 20px 14px;
 }
-.usage-meter { padding: 16px; border-radius: 12px; background: #0e141dc9; border: 1px solid #29333e; }
+.usage-meter { --trace: #5fddbc; min-width: 0; padding: 16px; border-radius: 12px; background: #0e141dc9; border: 1px solid #29333e; }
 .usage-meter h3 { font-size: 14px; font-weight: 500; color: #c8d1dc; }
 .usage-meter strong { display: block; font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .usage-meter small { margin-left: 3px; font-size: 18px; color: #aeb8c9; }
 .usage-meter > div { margin: 7px 0 10px; border-radius: 3px; height: 6px; background: #293341; }
 .usage-meter > div span { display: block; height: 100%; border-radius: inherit; background: #5fddbc; }
-.usage-meter:nth-child(2) > div span { background: #75afff; }
-.usage-meter:nth-child(3) > div span { background: #b39bfb; }
+.usage-meter:nth-child(2) { --trace: #75afff; }
+.usage-meter:nth-child(3) { --trace: #b39bfb; }
 .welcome .question-title { font-size: 16px; margin: 26px 0 10px; }
 .welcome .question-note { color: #aab5c5; font-size: 13px; margin: 12px 0 0; }
 .cgpt-session-del:focus-visible { opacity: 1; }
@@ -65,10 +65,11 @@
   .pilot-brand span, .cgpt-newchat .button-name, .cgpt-settings-btn .button-name { display: none; }
   .cgpt-layout .chat .welcome { padding: 6px 2px 12px; }
   .usage-grid, .welcome .suggestions { grid-template-columns: minmax(0,1fr); }
-  .usage-meter { padding: 12px; }
+  .usage-meter { --trace: #5fddbc; min-width: 0; padding: 12px; }
   .usage-meter h3 { float: left; line-height: 30px; }
   .usage-meter strong { font-size: 20px; text-align: right; }
-  .snapshot-head button { width: 100%; }
+  .snapshot-head .snapshot-actions { width: 100%; }
+  .snapshot-head button { flex: 1 1 auto; }
 }
 .key-disclosure { color: #b2bfcc; font-size: 13px; margin: 12px 0; }
 .settings-shell .form-row label { min-width: 84px; }
@@ -83,4 +84,85 @@
 @media (max-width: 480px) {
   .cgpt-layout .chat { padding-inline: 10px; }
   .cgpt-layout .composer textarea { font-size: 14px; }
+}
+
+/* Keep each graph on the same 0–100% scale. */
+.usage-trend {
+  color: var(--trace);
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin: 10px 0 4px;
+  background: linear-gradient(transparent, #ffffff04);
+  border-bottom: 1px solid #38414e;
+}
+.snapshot-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.snapshot-head .watch-button, .snapshot-report button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: #193536;
+  border: 1px solid #33615f;
+  color: #94eed8;
+}
+.snapshot-head .watch-button:hover, .snapshot-report button:hover { background: #224747; }
+.watch-status:not(:empty) { margin: 14px 0 0; font-size: 13px; color: #94eed8; }
+.snapshot-tips {
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.5;
+  background: #292722;
+  color: #f4dcaf;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-top: 14px;
+}
+.snapshot-tips li + li { margin-top: 6px; }
+.snapshot-foot {
+  margin-top: 14px;
+  padding-top: 6px;
+  border-top: 1px solid #314046;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  font-size: 13px;
+}
+.snapshot-report { min-width: 0; }
+.snapshot-report[open] { width: 100%; }
+.snapshot-report summary, .snapshot-foot .clear-readings {
+  cursor: pointer;
+  color: #c0cbd8;
+  padding: 10px 0;
+  background: transparent;
+}
+.snapshot-report summary:hover, .snapshot-foot .clear-readings:hover { color: white; }
+.snapshot-report summary { color: #8be6ce; }
+.snapshot-report p, .snapshot-actions [role=status] { font-size: 13px; color: #bfccda; margin: 0; }
+.snapshot-report textarea {
+  display: block;
+  width: 100%;
+  margin-block: 10px;
+  padding: 12px;
+  font: 13px/1.55 ui-monospace, monospace;
+  color: #d4dee9;
+  border: 1px solid #364550;
+  border-radius: 8px;
+  background: #0e141d;
+  resize: vertical;
+}
+.snapshot-report a { color: #94ceff; padding: 8px 4px; }
+.snapshot-report :is(a, summary, textarea):focus-visible {
+  outline: 2px solid #70d8ff;
+  outline-offset: 2px;
+}
+@media (max-width: 860px) {
+  .snapshot-note { gap: 3px 12px; }
 }

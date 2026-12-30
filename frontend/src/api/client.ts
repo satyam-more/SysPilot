@@ -187,7 +187,7 @@ export interface SystemHealth {
 }
 
 export const sysAPI = {
-  health: () => api.get<SystemHealth>("/api/sys/health", { timeout: 10000 }),
+  health: (signal?: AbortSignal) => api.get<SystemHealth>("/api/sys/health", { timeout: 10000, signal }),
   ask: (question: string, history: HistoryTurn[] = []) =>
     api.post<SysAskResponse>("/api/sys/ask", { question, history }),
   confirm: (pending_id: string, question = "") =>
