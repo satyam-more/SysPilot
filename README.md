@@ -1,4 +1,4 @@
-# SysPilot Linux snapshot · v0.1.0-alpha.9
+# SysPilot Linux snapshot · v0.1.0-alpha.10
 
 **This preview supports a read-only terminal command and read-only MCP over stdio.** Get CPU, memory and root disk usage percentages and uptime in hours without an AI key or a listening port. Use a trusted client on your own Linux machine. A client can forward results to a provider.
 
@@ -105,6 +105,20 @@ These checks return aggregate inode use, read-only mount counts, Linux MD RAID s
 
 These read-only policy indicators read fixed configuration settings and report only recognized modes. They do not change any settings, load programs or establish overall system safety or malware status. Missing data never implies a disabled policy. Keep security settings private; no provider is involved in the local CLI. See [policy guide](docs/policy.md) for scope and exit codes.
 
+## Five system reliability checks (batch 6 of 6)
+
+```bash
+.venv/bin/python -m backend.mcp_server.reliability get_file_handle_use
+.venv/bin/python -m backend.mcp_server.reliability get_oom_kills
+.venv/bin/python -m backend.mcp_server.reliability get_time_sync_marker
+.venv/bin/python -m backend.mcp_server.reliability get_suspend_outcomes
+.venv/bin/python -m backend.mcp_server.reliability get_pcm_endpoints
+```
+
+These read-only local tools count system file handles, OOM kills, the presence of a systemd time-sync marker, suspend outcomes and ALSA PCM endpoints. They return aggregate indicators without raw identities or audio recording/playback. A synchronization marker does not establish current clock accuracy; PCM endpoints do not establish working audio. See [reliability guide](docs/reliability.md).
+
+**Thirty new diagnostic checks are included across the six modules.** They are local CLI commands in this minimal archive; the full development system-agent registry includes them separately. The two read-only MCP snapshot tools are unchanged.
+
 ## Optional MCP setup
 
 ```bash
@@ -121,7 +135,7 @@ The two aggregate tools are unchanged. A configured client may forward readings 
 
 ## Candidate verification
 
-This preview builds on the reviewed alpha.8 candidate (`9f481d70acdd7e72a5bf87525de76025e6176e51`) and adds five defensive security policy indicators from [PR #14](https://github.com/satyam-more/SysPilot/pull/14) (`008dec3cfbb81a37e8d54658ab5ed7de3b88c86f`). Independent QA added 80 fixture cases; 575 mocked full-development regression tests passed. The [white-box QA report](https://github.com/satyam-more/SysPilot/blob/456e643a3b754abf19f97a202a6eb003b7e8c732/docs/diagnostic-qa.md) measures 100% executable-line and 88.89% conditional-bytecode branch-outcome coverage of the policy module, not the full app. The release does not include the full development agent. Process ranking and graphics and kernel parsing are adapted from `backend/mcp_server/diagnostics.py` at `93b404da19f087861d90d48cdbda7f74c79745cf`. The release adapter replaces shell pipelines with fixed utility calls, omits VRAM probing and filters output. QA used synthetic processes and utility results on Debian 13 with Python 3.12. Live hardware and provider behavior remain unverified.
+This preview builds on the reviewed alpha.9 candidate (`32f2a88aed125d9bf692e726521000c51e6d9b10`) and adds five reliability indicators from [PR #16](https://github.com/satyam-more/SysPilot/pull/16) (`87de887ca479e42db9a2debad5fd829f479c4b2d`). Independent QA added 64 fixture cases; 691 mocked full-development regression tests passed. The [white-box QA report](https://github.com/satyam-more/SysPilot/blob/6af79865a9ec903551104e4260f0d54568847493/docs/diagnostic-qa.md) measures 100% executable-line and 92% conditional-bytecode branch-outcome coverage for reliability; all six new modules exceeded 80% for both measures. The coverage measurement is not for the full app. The release does not include the full development agent. Process ranking and graphics and kernel parsing are adapted from `backend/mcp_server/diagnostics.py` at `93b404da19f087861d90d48cdbda7f74c79745cf`. The release adapter replaces shell pipelines with fixed utility calls, omits VRAM probing and filters output. QA used synthetic processes and utility results on Debian 13 with Python 3.12. Live hardware and provider behavior remain unverified.
 
 ## Team and license
 
