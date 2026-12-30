@@ -30,6 +30,11 @@ CASES = {
         "PRIVATE 00000000 00000000 0001 0 0 0 00FFFFFF 0 0 0\n",
         dict(defaults=3, up_nonreject=1),
     ),
+    "get_resolver_config": (
+        "/etc/resolv.conf",
+        "search PRIVATE\nnameserver ::1 # PRIVATE\nnameserver 192.0.2.3\nnameserver PRIVATE\n",
+        dict(literal_entries=2, loopback=1, unsupported=1),
+    ),
 }
 
 
@@ -111,3 +116,18 @@ def test_bad_route(fake):
     sample = CASES["get_ipv4_defaults"][1].replace("0003", "PRIVATE")
     net.open.return_value = io.BytesIO(sample.encode())
     assert net.get_ipv4_defaults()["status"] == "invalid_or_oversized"
+
+
+def test_unknown_symlink(fake):
+    fake.readlink.side_effect = None
+    fake.readlink.return_value = "/run/../PRIVATE"
+    assert net.get_resolver_config() == {"status": "unavailable"}
+    net.open.assert_not_called()
+
+
+def test_stub(fake):
+    fake.readlink.side_effect = None
+    fake.readlink.return_value = "../run/systemd/resolve/stub-resolv.conf"
+    net.open.return_value = io.BytesIO(b"nameserver 127.0.0.53")
+    assert net.get_resolver_config()["loopback"] == 1
+    assert net.open.call_args.args[0] == "/run/systemd/resolve/stub-resolv.conf"

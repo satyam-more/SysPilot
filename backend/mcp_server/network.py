@@ -1,4 +1,6 @@
 """Local, aggregate Linux network checks on trusted kernel mounts."""
+import errno
+import ipaddress
 import json
 import os
 import re
@@ -102,6 +104,41 @@ def get_ipv4_defaults():
             if flags & 1 and not flags & 0x200:
                 up += 1
     return {"defaults": total, "up_nonreject": up}
+
+
+@_tool
+def get_resolver_config():
+    """Count literal DNS nameserver directives and loopback entries without queries."""
+    path = "/etc/resolv.conf"
+    try:
+        target = os.readlink(path)
+    except OSError as exc:
+        if exc.errno != errno.EINVAL:  # Ordinary file
+            raise
+    else:
+        allowed = ("/run/systemd/resolve/stub-resolv.conf", "/run/systemd/resolve/resolv.conf",
+                   "/run/NetworkManager/resolv.conf", "/run/resolvconf/resolv.conf")
+        if target.startswith("../run/"):
+            target = target[2:]
+        if target not in allowed:
+            raise OSError
+        path = target
+    valid = loopback = unsupported = 0
+    for line in _read(path, 16384).splitlines():
+        words = re.split(r"[#;]", line, 1)[0].split()
+        if not words or words[0] != "nameserver":
+            continue
+        if len(words) != 2 or "%" in words[1]:
+            unsupported += 1
+            continue
+        try:
+            address = ipaddress.ip_address(words[1])
+        except ValueError:
+            unsupported += 1
+            continue
+        valid += 1
+        loopback += int(address.is_loopback)
+    return {"literal_entries": valid, "loopback": loopback, "unsupported": unsupported}
 
 
 def main(argv):

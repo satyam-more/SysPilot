@@ -24,3 +24,8 @@ No check proves connectivity or identifies malware.
 - `get_ipv4_defaults` counts IPv4 default rows and those marked up without
   a reject flag in /proc/net/route (64 KiB). Excludes IPv6 and cannot
   account for policy routing or confirm gateway reachability.
+- `get_resolver_config` counts literal nameserver entries, loopbacks and
+  unsupported directives in /etc/resolv.conf (16 KiB ASCII). Only direct
+  files and fixed systemd-resolved, NetworkManager or resolvconf targets
+  under /run are supported. Scoped IPv6 entries count as unsupported.
+  A loopback stub may be intentional. This does not test DNS resolution.
