@@ -517,29 +517,8 @@ def get_logged_in_users() -> dict:
 
 
 def get_large_files(path: str = "~", limit: int = 10) -> dict:
-    """Largest files under a directory (default home). Read-only, helps free space."""
-    import os
-    base = os.path.expanduser(path)
-    cmd = f"find {shlex_quote(base)} -type f -printf '%s\\t%p\\n' 2>/dev/null | sort -rn | head -n {int(limit)}"
-    try:
-        res = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True, timeout=25.0, check=False)
-        out = res.stdout
-    except (subprocess.SubprocessError, OSError):
-        out = ""
-    files = []
-    for line in out.splitlines():
-        if "\t" in line:
-            size, p = line.split("\t", 1)
-            try:
-                files.append({"path": p, "size_mb": round(int(size) / 1024 / 1024, 1)})
-            except ValueError:
-                pass
-    return {"files": files, "searched": base}
-
-
-def shlex_quote(s: str) -> str:
-    import shlex as _sh
-    return _sh.quote(s)
+    """Recursive scanning is disabled until separately consented."""
+    return {"status": "unavailable", "message": "File scanning is disabled."}
 
 
 def get_peripherals() -> dict:

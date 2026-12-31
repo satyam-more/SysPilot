@@ -16,7 +16,4 @@ def fixture_legacy_host_calls(request,monkeypatch):
         monkeypatch.setattr(Path,"is_dir",lambda _:False)
     if request.module.__name__.endswith("test_actions"):
         from backend.mcp_server import actions as a
-        def fake(command,**kwargs):
-            assert command=="echo hi"
-            return NS(returncode=0,stdout="hi\n",stderr="")
-        monkeypatch.setattr(a.subprocess,"run",fake)
+        monkeypatch.setattr(a.subprocess, "run", Mock(side_effect=AssertionError("execution forbidden")))

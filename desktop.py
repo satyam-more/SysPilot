@@ -43,6 +43,7 @@ def _run_backend(port: int) -> None:
     config = uvicorn.Config(
         app,
         host=HOST,
+        proxy_headers=False,
         port=port,
         log_level="warning",
     )
@@ -56,7 +57,7 @@ def _wait_for_health(port: int, timeout: float = 15.0) -> bool:
     deadline = time.time() + timeout
     while time.time() < deadline:
         try:
-            resp = httpx.get(url, timeout=1.0)
+            resp = httpx.get(url, timeout=1.0, trust_env=False)
             if resp.status_code == 200:
                 return True
         except httpx.HTTPError:

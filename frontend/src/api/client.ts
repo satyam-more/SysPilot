@@ -30,7 +30,7 @@ let SESSION_TOKEN = readSessionToken();
 // tokenReady resolves once the token is available (or failed). Every
 // outbound request awaits this so no request fires with an empty token.
 async function ensureDevToken(): Promise<void> {
-  if (SESSION_TOKEN) return;
+  if (SESSION_TOKEN || !import.meta.env.DEV) return;
 
   try {
     // In dev mode, request goes through Vite proxy to backend.
@@ -152,9 +152,6 @@ export const askAPI = {
 
 export interface PendingAction {
   pending_id: string;
-  command: string;
-  classification: "read_only" | "approval_required" | "deny";
-  message: string;
 }
 
 export interface SysAskResponse {
@@ -162,16 +159,6 @@ export interface SysAskResponse {
   tool_calls: Array<{ tool: string }>;
   pending_action: PendingAction | null;
   iterations: number;
-}
-
-export interface ConfirmResponse {
-  status: "ok" | "error" | "run_in_terminal";
-  command?: string;
-  exit_code?: number;
-  stdout?: string;
-  stderr?: string;
-  message?: string;
-  insight?: string;
 }
 
 export interface HistoryTurn {
@@ -190,8 +177,8 @@ export const sysAPI = {
   health: () => api.get<SystemHealth>("/api/sys/health", { timeout: 10000 }),
   ask: (question: string, history: HistoryTurn[] = []) =>
     api.post<SysAskResponse>("/api/sys/ask", { question, history }),
-  confirm: (pending_id: string, question = "") =>
-    api.post<ConfirmResponse>("/api/sys/confirm", { pending_id, question }),
+  cancel: (pending_id: string) =>
+    api.post<{ status: "revoked" }>("/api/sys/cancel", { pending_id }),
 };
 
 export interface TrackingStatus {

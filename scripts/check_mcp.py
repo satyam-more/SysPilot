@@ -9,14 +9,14 @@ from mcp import Client, StdioServerParameters
 
 
 async def main(snapshot: bool) -> None:
+    if not snapshot:
+        raise SystemExit("HTTP MCP disabled. Use --snapshot.")
     target = (
         StdioServerParameters(
             command=sys.executable,
             args=["-m", "backend.mcp_server.snapshot"],
             cwd=Path(__file__).resolve().parents[1],
         )
-        if snapshot
-        else "http://127.0.0.1:8000/mcp-server/mcp"
     )
     async with Client(target, read_timeout_seconds=15) as client:
         names = {tool.name for tool in (await client.list_tools()).tools}
