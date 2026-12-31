@@ -20,6 +20,10 @@ CASES = {
          "/sys/fs/cgroup/memory.max": b"max\n"},
         dict(current_bytes=16384, high_bytes=8192, max_bytes=None),
     ),
+    "get_cgroup_task_limit": (
+        {"/sys/fs/cgroup/pids.current": b"19\n", "/sys/fs/cgroup/pids.max": b"12\n"},
+        dict(current_tasks=19, max_tasks=12),
+    ),
 }
 
 
@@ -114,3 +118,13 @@ def test_zero_memory_limit(source):
     assert cgroup.get_cgroup_memory_limits() == {
         "status": "ok", "current_bytes": 0, "high_bytes": None, "max_bytes": 0,
     }
+
+
+def test_unlimited_tasks(source):
+    source.side_effect = [io.BytesIO(b"0"), io.BytesIO(b"max")]
+    assert cgroup.get_cgroup_task_limit() == {"status": "ok", "current_tasks": 0, "max_tasks": None}
+
+
+def test_invalid_tasks(source):
+    source.side_effect = [io.BytesIO(b"1"), io.BytesIO(b"-1")]
+    assert cgroup.get_cgroup_task_limit() == {"status": "invalid_or_oversized"}

@@ -24,3 +24,6 @@ Invalid usage exits 2. No snapshot MCP or HTTP action changes.
 - `get_cgroup_memory_limits` returns `current_bytes`, `high_bytes` and
   `max_bytes` from memory.current, memory.high and memory.max.
   The high reclaim threshold can be exceeded. Usage includes descendants.
+- `get_cgroup_task_limit` returns `current_tasks` and `max_tasks`
+  from pids.current and pids.max. Tasks include threads. Migration or
+  lowering a limit can leave the count above the ceiling.

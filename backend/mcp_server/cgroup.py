@@ -64,6 +64,15 @@ def get_cgroup_memory_limits():
     }
 
 
+@_tool
+def get_cgroup_task_limit():
+    """Report visible cgroup v2 task count and task creation ceiling."""
+    return {
+        "current_tasks": _count(_read("/sys/fs/cgroup/pids.current").removesuffix("\n")),
+        "max_tasks": _maximum(_read("/sys/fs/cgroup/pids.max").removesuffix("\n")),
+    }
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
