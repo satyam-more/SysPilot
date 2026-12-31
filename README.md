@@ -1,43 +1,40 @@
 # SysPilot
 
-**[Try the interactive web demo](https://syspilot-demo.pages.dev)** — explore example questions about RAM-heavy processes, suspicious process activity, graphics drivers, kernel warnings, and slow boot services. The demo includes recorded alpha.3 CLI results and scripted explanations using synthetic Linux data, not live AI or device access. No API key is required to try it.
+**[Download the Linux CLI · v0.1.0-alpha.8](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.8)**
 
-**[Download the Linux preview · v0.1.0-alpha.7](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.7)**
+Run any of **100 read-only diagnostics** locally, one at a time. No AI model, API key or server is required. For example, you can rank processes by RAM use or check how much time tasks spend waiting for CPU.
 
-Check CPU, memory, root disk usage and uptime from the terminal or a read-only MCP client over stdio. Both paths run locally without an AI key. A connected client may forward readings to an external provider.
+[Try the simulated web demo](https://syspilot-demo.pages.dev). It shows synthetic readings, recorded alpha.3 examples and scripted explanations. It has no access to your device and makes no live AI requests.
 
 ## Try the Linux preview
 
-Download [SysPilot-snapshot-0.1.0-alpha.7.tar.gz](https://github.com/satyam-more/SysPilot/releases/download/v0.1.0-alpha.7/SysPilot-snapshot-0.1.0-alpha.7.tar.gz). On Linux with Python 3.12 and venv, run these commands from the download directory as a regular user.
+Download [SysPilot-local-0.1.0-alpha.8.tar.gz](https://github.com/satyam-more/SysPilot/releases/download/v0.1.0-alpha.8/SysPilot-local-0.1.0-alpha.8.tar.gz) from the release assets. Use Linux with Python 3.12 and venv. From the download directory, run as a regular user. Stop if the checksum fails.
 
 ```bash
-tar -xzf SysPilot-snapshot-0.1.0-alpha.7.tar.gz
-cd SysPilot-snapshot-0.1.0-alpha.7
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements-snapshot.txt
-.venv/bin/python -m backend.snapshot_cli
+echo '08731aca908a4048fa47d1888b1962e11a94ec29b557d7188a4e6fbe9039eb67  SysPilot-local-0.1.0-alpha.8.tar.gz' | sha256sum --check -
+tar -xzf SysPilot-local-0.1.0-alpha.8.tar.gz
+cd SysPilot-local-0.1.0-alpha.8
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-local.txt
+.venv/bin/python -m backend.local_diagnostics list
+.venv/bin/python -m backend.local_diagnostics run get_cpu_info
 ```
 
-The alpha.7 download also includes optional **read-only local diagnostics**. Run from the extracted archive directory:
+The list contains 100 tool names. Pip may contact a package index to install psutil. The diagnostics run locally. To see the five highest RAM users in the visible sample, run this from the same extracted directory.
 
 ```bash
-.venv/bin/python -m backend.diagnostic_cli ram --show-names
-.venv/bin/python -m backend.diagnostic_cli cpu --show-names
-.venv/bin/python -m backend.diagnostic_cli gpu
-.venv/bin/python -m backend.diagnostic_cli kernel
+.venv/bin/python -m backend.local_diagnostics run list_running_processes --limit 5 --sort-by memory
 ```
 
-These checks show the top visible RAM/CPU consumers, recognized graphics drivers and a count of recent kernel warnings/errors. `--show-names` is optional and local only; keep named output private. Alpha.4 introduced bounded GPU/kernel utility capture, handles timeouts and skips invalid process rows before ranking. Missing utilities or restricted logs may make diagnostics unavailable. Do not elevate permissions. Resource usage does not establish malware. These checks are CLI-only; the two-tool MCP profile remains unchanged. Live hardware testing of alpha.7 is outstanding.
+The report ranks processes by resident memory in MiB and hides names by default. Append `--show-names` only if you want local labels. Keep that output private. High RAM use alone does not establish malware.
 
-The cumulative alpha.7 archive includes all 64 additional standalone read-only checks across 13 modules. See the [preview README](https://github.com/satyam-more/SysPilot/blob/v0.1.0-alpha.7/README.md) for commands, required Linux attributes and limitations. These checks are CLI-only in the minimal release.
+See the [CLI options and limits](docs/local-diagnostics.md). Some tools require particular kernel features, devices or local utilities. Unavailable readings do not establish system health. Live hardware and distribution compatibility remain unverified.
 
-For the optional MCP check, run `.venv/bin/python scripts/check_mcp.py --snapshot` in the same directory. Expect a successful ping and two tools. The [preview README](https://github.com/satyam-more/SysPilot/blob/v0.1.0-alpha.7/README.md) covers client setup and limitations.
+**Need MCP?** The separate [alpha.7 snapshot release](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.7) provides the optional [two-tool stdio profile](#connect-an-mcp-client). Alpha.8 contains the local CLI only. Hosted chat belongs to the development app and requires a configured provider, model and API key. Provider charges may apply.
 
 ## 100-diagnostic milestone in development
 
-For individual checks without a model, see the [local diagnostics CLI candidate](docs/local-diagnostics.md). Run `python -m backend.local_diagnostics list` from the repository root. The published alpha.7 archive is unchanged.
-
-The full development system-agent registry now contains **100 diagnostic entries** (103 total entries including two disabled action placeholders and one fix guide). This includes 64 additional standalone read-only checks implemented in thirteen batches, including the final four kernel recovery indicators. The new checks take no caller-selected commands or paths and return bounded aggregate reports. The downloadable cumulative alpha.7 preview above includes the 64 additional standalone checks, not the full 100-diagnostic system agent. It consolidates the historical alpha.7–17 staging candidates while preserving all individual feature commits and candidate branches. The two-tool read-only snapshot MCP has not expanded to 100 tools.
+The development system agent shares the CLI’s 100 diagnostics. Its registry also contains two disabled action placeholders and a fix guide, excluded from that count. The table tracks the 64 standalone checks added across thirteen batches.
 
 | Batch | Scope | Reviewed commits |
 |---|---|---|
@@ -123,9 +120,9 @@ The assistant can use diagnostic tools to inspect processes, memory, storage, ne
 
 ### Read-only snapshot over stdio
 
-If you only need system readings, start here. This separate process exposes just `ping` and `get_system_health`. It returns CPU, memory and root disk usage percentages and uptime in hours. It opens no listening port and has no command, approval, file or chat tools.
+Use the [alpha.7 snapshot archive](https://github.com/satyam-more/SysPilot/releases/download/v0.1.0-alpha.7/SysPilot-snapshot-0.1.0-alpha.7.tar.gz) and its [setup instructions](https://github.com/satyam-more/SysPilot/blob/v0.1.0-alpha.7/README.md#optional-mcp-setup), or use the full repository checkout below. The alpha.8 archive does not contain the MCP server. This separate process exposes just `ping` and `get_system_health`. It returns CPU, memory and root disk usage percentages and uptime in hours. It opens no listening port and has no command, approval, file or chat tools.
 
-After cloning the repository and activating a virtual environment, run the following from the repository root. This path works without Node.js, Qt or the web server.
+For the full checkout, after cloning the repository and activating a virtual environment, run the following from the repository root. This path works without Node.js, Qt or the web server.
 
 ```bash
 python -m pip install -r requirements-snapshot.txt
