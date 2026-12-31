@@ -25,6 +25,11 @@ CASES = {
                             b"domain0 PRIVATE\ncpu2 0 0 0 0 0 0 300 8 2\n"},
         dict(queue_wait_ns=20, timeslices=5),
     ),
+    "get_realtime_budget": (
+        {"/proc/sys/kernel/sched_rt_period_us": b"1000000\n",
+         "/proc/sys/kernel/sched_rt_runtime_us": b"950000\n"},
+        dict(period_us=1000000, runtime_us=950000),
+    ),
 }
 
 
@@ -123,3 +128,14 @@ def test_bad_cpu(data, source):
 def test_bad_schedstat(data, source):
     source.return_value = io.BytesIO(data)
     assert scheduling.get_runqueue_delay()["status"] != "ok"
+
+
+@pytest.mark.parametrize("period,runtime", [(b"0", b"0"), (b"2", b"3"), (b"2", b"-2")])
+def test_bad_budget(period, runtime, source):
+    source.side_effect = [io.BytesIO(period), io.BytesIO(runtime)]
+    assert scheduling.get_realtime_budget()["status"] == "invalid_or_oversized"
+
+
+def test_unlimited_budget(source):
+    source.side_effect = [io.BytesIO(b"100"), io.BytesIO(b"-1")]
+    assert scheduling.get_realtime_budget() == {"status": "ok", "period_us": 100, "runtime_us": None}

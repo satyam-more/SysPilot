@@ -94,6 +94,17 @@ def get_runqueue_delay():
     return {"queue_wait_ns": delay, "timeslices": slices}
 
 
+@_tool
+def get_realtime_budget():
+    """Global real-time scheduling runtime allowance and period in microseconds."""
+    period = _count(_read("/proc/sys/kernel/sched_rt_period_us", 32).strip())
+    raw = _read("/proc/sys/kernel/sched_rt_runtime_us", 32).strip()
+    runtime = None if raw == "-1" else _count(raw)
+    if not period or (runtime is not None and runtime > period):
+        raise ValueError
+    return {"period_us": period, "runtime_us": runtime}
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

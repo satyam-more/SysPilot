@@ -24,3 +24,7 @@ alone cannot identify a cause.
   across visible CPU rows in /proc/schedstat versions 15–17 (64 KiB).
   Wait is summed across tasks, so it can exceed elapsed time. Disabled
   statistics can yield zeros. Large systems may exceed the read bound.
+- `get_realtime_budget` returns `period_us` and `runtime_us` from the
+  global sched_rt settings (32 bytes each). Null runtime represents
+  the kernel's -1 unlimited setting. Separate reads may race with
+  changes. These settings do not show actual throttling.
