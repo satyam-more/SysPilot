@@ -15,6 +15,11 @@ CASES = {
     "get_cgroup_cpu_quota": (
         {"/sys/fs/cgroup/cpu.max": b"250000 100000\n"}, dict(quota_us=250000, period_us=100000),
     ),
+    "get_cgroup_memory_limits": (
+        {"/sys/fs/cgroup/memory.current": b"16384\n", "/sys/fs/cgroup/memory.high": b"8192\n",
+         "/sys/fs/cgroup/memory.max": b"max\n"},
+        dict(current_bytes=16384, high_bytes=8192, max_bytes=None),
+    ),
 }
 
 
@@ -97,3 +102,15 @@ def test_bad_quota(source, data):
 def test_unlimited_quota(source):
     source.return_value = io.BytesIO(b"max 100000")
     assert cgroup.get_cgroup_cpu_quota() == {"status": "ok", "quota_us": None, "period_us": 100000}
+
+
+def test_incomplete_memory(source):
+    source.side_effect = [io.BytesIO(b"1"), io.BytesIO(b"max"), PermissionError("PRIVATE")]
+    assert cgroup.get_cgroup_memory_limits() == {"status": "permission_denied"}
+
+
+def test_zero_memory_limit(source):
+    source.side_effect = [io.BytesIO(b"0"), io.BytesIO(b"max"), io.BytesIO(b"0")]
+    assert cgroup.get_cgroup_memory_limits() == {
+        "status": "ok", "current_bytes": 0, "high_bytes": None, "max_bytes": 0,
+    }

@@ -21,3 +21,6 @@ Invalid usage exits 2. No snapshot MCP or HTTP action changes.
 - `get_cgroup_cpu_quota` returns `quota_us` and `period_us` from cpu.max.
   Their ratio for finite quotas gives CPU equivalents for fair-class
   scheduling. Actual throttling is measured separately by get_cgroup_throttling.
+- `get_cgroup_memory_limits` returns `current_bytes`, `high_bytes` and
+  `max_bytes` from memory.current, memory.high and memory.max.
+  The high reclaim threshold can be exceeded. Usage includes descendants.

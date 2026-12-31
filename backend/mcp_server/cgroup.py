@@ -54,6 +54,16 @@ def get_cgroup_cpu_quota():
     return {"quota_us": quota_us, "period_us": period_us}
 
 
+@_tool
+def get_cgroup_memory_limits():
+    """Report visible cgroup v2 memory usage, reclaim threshold and hard limit in bytes."""
+    return {
+        "current_bytes": _count(_read("/sys/fs/cgroup/memory.current").removesuffix("\n")),
+        "high_bytes": _maximum(_read("/sys/fs/cgroup/memory.high").removesuffix("\n")),
+        "max_bytes": _maximum(_read("/sys/fs/cgroup/memory.max").removesuffix("\n")),
+    }
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
