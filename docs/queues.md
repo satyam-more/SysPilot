@@ -18,3 +18,5 @@ applications or prove a specific cause. No addresses or names are emitted.
 
 - `get_listen_queue` (/proc/net/netstat) returns `listen_overflows`, `listen_drops`.
   These counters can overlap. Drops can have other causes besides a full accept queue.
+- `get_udp_buffer_errors` (/proc/net/snmp) returns `receive_buffer_errors`, `send_buffer_errors`.
+  These are socket buffer errors. They do not count interface faults or cover IPv6.

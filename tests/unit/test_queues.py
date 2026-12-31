@@ -17,6 +17,11 @@ CASES = {
                               b"TcpExt: 17 998 4\n"},
         dict(listen_overflows=4, listen_drops=17),
     ),
+    "get_udp_buffer_errors": (
+        {"/proc/net/snmp": b"UdpLite: OTHER\nUdp: PRIVATE RcvbufErrors SndbufErrors\n"
+                           b"Udp: 998 17 0\n"},
+        dict(receive_buffer_errors=17, send_buffer_errors=0),
+    ),
 }
 
 

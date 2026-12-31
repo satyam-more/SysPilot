@@ -62,6 +62,15 @@ def get_listen_queue():
     })
 
 
+@_tool
+def get_udp_buffer_errors():
+    """Cumulative IPv4 UDP buffer errors from the local kernel."""
+    return _table("/proc/net/snmp", "Udp:", {
+        "RcvbufErrors": "receive_buffer_errors",
+        "SndbufErrors": "send_buffer_errors",
+    })
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
