@@ -1,11 +1,4 @@
-"""
-System-agent tool registry.
-
-Wraps the same diagnostic/fix/action functions that the MCP tools expose, in
-the OpenAI function-calling schema the agent loop uses. One source of truth:
-these call into diagnostics.py / fixes.py / actions.py, exactly like the MCP
-tools do — so the web agent and Alexa+ behave identically.
-"""
+"""System-agent registry, separate from the two-tool stdio MCP profile."""
 
 from __future__ import annotations
 
@@ -89,10 +82,10 @@ _TOOLS: dict[str, dict[str, Any]] = {
         "description": "Currently logged-in users and sessions.",
         "parameters": {"type": "object", "properties": {}},
     },
-    "get_large_files": {
-        "fn": lambda path="~", limit=10, **k: diagnostics.get_large_files(str(path), max(1, min(int(limit), 30))),
-        "description": "Disabled. Recursive file scanning unavailable in this profile.",
-        "parameters": {"type": "object", "properties": {"path": {"type": "string"}, "limit": {"type": "integer"}}},
+    "get_cpu_mitigation_status": {
+        "fn": lambda: diagnostics.get_cpu_mitigation_status(),
+        "description": "Summarize kernel CPU mitigation status for selected hardware vulnerabilities.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     "get_peripherals": {
         "fn": lambda **k: diagnostics.get_peripherals(),

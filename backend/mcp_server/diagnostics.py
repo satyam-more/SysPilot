@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 import psutil
 
 from backend.mcp_server import checked_read
+from backend.mcp_server.cpu_mitigation import get_cpu_mitigation_status as get_cpu_mitigation_status
 
 logger = logging.getLogger(__name__)
 

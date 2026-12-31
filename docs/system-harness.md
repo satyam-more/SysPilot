@@ -4,11 +4,19 @@ The authenticated browser route `POST /api/sys/ask` uses a model as a diagnostic
 
 ## Scope
 
-The system-agent registry has 100 diagnostics and three proposal/guide entries. Chat offers 99 diagnostics. It excludes the recursive large-file scan and all three proposal/guide entries. This is a restriction on chat dispatch. Other interfaces, including full HTTP MCP, have separate boundaries. Do not release full HTTP actions until the independent approval gate is fixed and verified.
+The development chat can select 100 diagnostics. The system-agent registry also contains two disabled proposal placeholders and a guide, all excluded from chat. The recursive large-file scan remains disabled and has no registry entry. HTTP MCP remains disabled. The two-tool stdio snapshot and published CLI archive are unchanged.
 
 Use **Check this computer** without a configured model. Saving credentials activates API mode without a provider request. **Test Connection** explicitly requests the model list. The HTTP deadline is 10 seconds for that check and 30 seconds for generation. A timeout cannot prove the provider did not process or bill the request. Select offline mode to use local Ollama. Selecting a hosted provider requires its configuration and can incur charges. A saved key by itself does not override an offline choice. The existing configuration writer stores the mode in the legacy persistent column. A missing hosted key at startup leaves system questions unconfigured.
 
 The selected model receives the question, up to six recent turns filtered to user messages, tool descriptions or names, its own normalized requests and a flag indicating whether displayable measurements were available. Previous assistant answers and raw measurements are withheld. Earlier user questions can still contain sensitive data. A configuration change stops subsequent turns. It cannot recall a request already sent. Command interpretation uses only the exit code locally.
+
+## CPU mitigation summary
+
+Ask “What CPU mitigations does my kernel report?” in development system chat with a configured model. The planner can request `get_cpu_mitigation_status` with an empty object. No caller-supplied path, arguments, commands or privileges are needed. The question itself goes to your chosen model. The diagnostic response sent back to the planner contains only the availability flag. The trace shows the tool name. Counts and guidance are rendered locally.
+
+The collector checks ten fixed entries under Linux CPU vulnerability sysfs: `spectre_v1`, `spectre_v2`, `meltdown`, `spec_store_bypass`, `l1tf`, `mds`, `tsx_async_abort`, `itlb_multihit`, `retbleed` and `mmio_stale_data`. It rejects symlinks and nonregular entries and reads at most 1,025 bytes per entry including overflow detection. Kernel response time is outside the application's control.
+
+The five counts sum to ten. A mitigation label with a residual vulnerable warning counts as vulnerable. Inconclusive mitigation text, malformed or oversized readings and unfamiliar labels count as unknown. Missing, unreadable or rejected files count as unavailable. If all ten are unavailable, the planner receives a false availability flag. Kernel wording, processor support and virtual machine reporting vary. Review distribution kernel and microcode guidance for vulnerable labels. The sample cannot establish overall security, verify patch currency or detect malware.
 
 ## Bounds and limitations
 

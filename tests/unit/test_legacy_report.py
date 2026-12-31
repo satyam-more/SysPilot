@@ -45,13 +45,15 @@ CASES = {
     "get_disk_health": ({"drives": [{"device": SECRET, "size": "256G"}]}, "256G"),
     "get_boot_time_analysis": (BOOT, "fixture.service"),
     "get_recent_installs": ({"recent": [{"action": "upgrade", "package": SECRET}]}, "upgrade records: 1"),
+    "get_cpu_mitigation_status": ({"status": "ok", "mitigated": 3, "not_affected": 2,
+                                   "vulnerable": 1, "unknown": 0, "unavailable": 4}, "3 mitigated"),
     "get_app_count": ({"process_count": 156}, "156"),
     "analyze_safe_to_close": ({"processes": PROC, "summary": {"critical": 1}}, "456 MiB"),
 }
 
 
 def test_all_legacy_tools():
-    assert len(CASES) == 35
+    assert len(CASES) == 36
     assert set(CASES) == set(tools._TOOLS) - set(tools._LOCAL_TOOLS) - sysagent.EXCLUDED
 
 

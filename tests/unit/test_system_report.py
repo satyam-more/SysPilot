@@ -31,7 +31,7 @@ def render(name, result, question="fixture"):
 def test_complete_inventory():
     assert {name for name, _ in CASES} == set(agent_tools._LOCAL_TOOLS)
     assert len(agent_tools._LOCAL_TOOLS) == 64
-    assert len(set(agent_tools._TOOLS) - sysagent.EXCLUDED) == 99
+    assert len(set(agent_tools._TOOLS) - sysagent.EXCLUDED) == 100
 
 
 @pytest.mark.parametrize("name,expected", CASES)
