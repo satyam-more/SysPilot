@@ -1,3 +1,4 @@
+import type { Check, Evidence } from "../pages/localChecks";
 /**
  * SysPilot API client.
  *
@@ -174,6 +175,7 @@ export interface SystemHealth {
 }
 
 export const sysAPI = {
+  check: (kind: Check, signal: AbortSignal) => api.get<Evidence>("/api/sys/checks/" + kind, { signal, timeout: 10000 }).then(r => r.data),
   health: () => api.get<SystemHealth>("/api/sys/health", { timeout: 10000 }),
   ask: (question: string, history: HistoryTurn[] = []) =>
     api.post<SysAskResponse>("/api/sys/ask", { question, history }),

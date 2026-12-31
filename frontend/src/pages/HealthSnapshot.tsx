@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { mountChecks } from "./localChecks";
 import { sysAPI, type SystemHealth } from "../api/client";
 
 export function Pulse() {
@@ -26,6 +27,11 @@ export default function HealthSnapshot() {
   const [reading, setReading] = useState<{ health: SystemHealth; time: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  const checks = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (checks.current) return mountChecks(checks.current, sysAPI.check);
+  }, [reading, busy]);
 
   async function refresh() {
     if (busy) return;
@@ -76,6 +82,7 @@ export default function HealthSnapshot() {
           </>
         )}
       </div>
+      {h && !busy && <div ref={checks} />}
     </section>
   );
 }

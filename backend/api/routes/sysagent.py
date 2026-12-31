@@ -13,9 +13,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from backend.api.auth import validate_browser_request
+from backend.api.routes import local_checks
 from backend.mcp_server import diagnostics, sysagent
 
 router = APIRouter(prefix="/api/sys", tags=["sysagent"])
+router.include_router(local_checks.router)
 
 
 class HistoryTurn(BaseModel):
