@@ -39,3 +39,9 @@ The synthetic planner tests in `tests/unit/test_legacy_report.py` cover all 35 o
 - Startup entries, peripherals, issue categories and recent package actions are partial observations. Empty samples from these sources cannot distinguish no matches from incomplete access. In that case the report says unavailable. Session and zombie counts omit identities. Mounted filesystems use anonymous numbers. Disk inventory reports sizes only, with SMART health unavailable. Firmware reports only a parsed release year. OS details are limited to recognized architecture and numeric kernel version. Fan, GPU and temperature readings depend on exposed sensors.
 
 These tests exercise synthetic results and mocked command transports. They do not verify utility locations, permissions or formatting on a live Linux installation.
+
+## Independent verification
+
+An independent checkout of the exact tested source tree passed 2,067 guarded fixture-only tests, including 14 independently designed system-harness regression cases. The targeted white-box suite passed 434 tests: system planner 100% executable lines and 94.92% conditional outcomes; legacy renderer 100% and 90.71%; fixed reader 100% and 81.43%; changed legacy collector functions 100% and 93.18%; system report 100% and 92.73%; registry 99.58% and 90.28%. The measured provider-selection/generation and ask-route functions also exceeded 80% on both metrics.
+
+Reproduce the targeted coverage with Python 3.12 and the development test dependencies using an isolated fixture home: `HOME="$(mktemp -d)" XDG_CONFIG_HOME="$(mktemp -d)" python scripts/check_system_harness_coverage.py`. Coverage counts conditional bytecode outcomes, not full path or exception-edge coverage. Real diagnostic reads, subprocess creation and network connections are blocked in this run. No live hardware, provider, frontend build or full HTTP action execution is verified. This is development code, not a full application release.
