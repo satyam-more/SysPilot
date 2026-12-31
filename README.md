@@ -35,6 +35,8 @@ For the optional MCP check, run `.venv/bin/python scripts/check_mcp.py --snapsho
 
 ## 100-diagnostic milestone in development
 
+For individual checks without a model, see the [local diagnostics CLI candidate](docs/local-diagnostics.md). Run `python -m backend.local_diagnostics list` from the repository root. The published alpha.7 archive is unchanged.
+
 The full development system-agent registry now contains **100 diagnostic entries** (103 total entries including two disabled action placeholders and one fix guide). This includes 64 additional standalone read-only checks implemented in thirteen batches, including the final four kernel recovery indicators. The new checks take no caller-selected commands or paths and return bounded aggregate reports. The downloadable cumulative alpha.7 preview above includes the 64 additional standalone checks, not the full 100-diagnostic system agent. It consolidates the historical alpha.7–17 staging candidates while preserving all individual feature commits and candidate branches. The two-tool read-only snapshot MCP has not expanded to 100 tools.
 
 | Batch | Scope | Reviewed commits |

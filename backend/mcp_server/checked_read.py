@@ -6,6 +6,17 @@ import subprocess
 import time
 
 COMMANDS = {
+    "services": ("/usr/bin/systemctl", "list-unit-files", "--type=service", "--state=enabled", "--no-legend", "--no-pager"),
+    "user_services": ("/usr/bin/systemctl", "--user", "list-unit-files", "--type=service", "--state=enabled", "--no-legend", "--no-pager"),
+    "failed": ("/usr/bin/systemctl", "--failed", "--no-legend", "--no-pager"),
+    "journal": ("/usr/bin/journalctl", "-p", "err", "-b", "--no-pager", "-n", "20", "-o", "cat"),
+    "power": ("/usr/bin/upower", "-e"),
+    "pci": ("/usr/bin/lspci", "-k"),
+    "usb": ("/usr/bin/lsusb",),
+    "fans": ("/usr/bin/sensors",),
+    "drives": ("/usr/bin/lsblk", "-dn", "-o", "NAME,SIZE,TYPE"),
+    "boot": ("/usr/bin/systemd-analyze", "--no-pager"),
+    "blame": ("/usr/bin/systemd-analyze", "--no-pager", "blame"),
     "radios": ("/usr/sbin/rfkill", "list"),
     "connections": ("/usr/bin/nmcli", "-t", "-f", "NAME,TYPE,DEVICE", "connection", "show", "--active"),
     "updates": ("/usr/bin/apt", "list", "--upgradable"),
@@ -17,7 +28,13 @@ LIMIT = 1024 * 1024
 def read(key):
     """None indicates an unavailable sample. Only successful EOF can yield an empty string."""
     try:
-        cmd = COMMANDS[key]
+        if isinstance(key, tuple):
+            kind, device = key
+            if kind != "battery" or not re.fullmatch(r"/org/freedesktop/UPower/devices/battery_[A-Za-z0-9_]{1,80}", device):
+                return None
+            cmd = ("/usr/bin/upower", "-i", device)
+        else:
+            cmd = COMMANDS[key]
         deadline = time.monotonic() + 4
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL, env={"LC_ALL": "C", "PATH": "/usr/bin:/usr/sbin"})

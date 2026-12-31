@@ -9,35 +9,53 @@ Each returns a JSON-serialisable dict for MCP tools to hand back to the client.
 from __future__ import annotations
 
 import logging
+import re
 import shutil
+from pathlib import Path
+from itertools import islice
 import subprocess
 from datetime import datetime, timezone
-
-import psutil
 
 from backend.mcp_server import checked_read
 from backend.mcp_server.cpu_mitigation import get_cpu_mitigation_status as get_cpu_mitigation_status
 
 logger = logging.getLogger(__name__)
 
-# Commands that need a short timeout so a hung tool never blocks a tool call.
-_CMD_TIMEOUT = 5.0
+
+class _Metrics:
+    """Keep the catalogue and pure kernel readers independent of psutil startup."""
+    def __getattr__(self, name):
+        import psutil
+        return getattr(psutil, name)
 
 
-def _run(cmd: list[str]) -> str:
-    """Run a read-only shell command, return stdout (empty on failure)."""
+psutil = _Metrics()
+
+
+def _run(key) -> str:
+    """Read only known local utilities with bounded capture and a clean environment."""
+    value = checked_read.read(key) or ""
+    if key == "power":
+        return next((line for line in value.splitlines() if "/battery_" in line), "")
+    return value
+
+
+def _small(path):
     try:
-        result = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            timeout=_CMD_TIMEOUT,
-            check=False,
-        )
-        return result.stdout
-    except (subprocess.SubprocessError, OSError) as exc:
-        logger.warning("Command %s failed: %s", cmd[0], exc)
+        with path.open("rb") as stream:
+            raw = stream.read(4097)
+            return raw.decode("utf-8") if len(raw) <= 4096 else ""
+    except (OSError, UnicodeError):
         return ""
+
+
+def _attributes(group, pattern, attribute):
+    try:
+        for entry in islice((Path("/sys/class") / group).iterdir(), 256):
+            if re.fullmatch(pattern, entry.name):
+                yield _small(entry / attribute).strip()
+    except OSError:
+        return
 
 
 # ---------------------------------------------------------------------------
@@ -85,18 +103,13 @@ def get_system_health() -> dict:
 
 
 def _get_disks() -> list[dict]:
-    """
-    Usage for every real mounted filesystem (skips pseudo/virtual mounts like
-    /proc, /sys, snap loops, tmpfs). Gives the full picture, not just root.
-    """
-    skip_fstypes = {"proc", "sysfs", "tmpfs", "devtmpfs", "squashfs", "overlay",
-                    "cgroup", "cgroup2", "devpts", "mqueue", "debugfs",
-                    "tracefs", "fusectl", "configfs", "securityfs", "pstore",
-                    "autofs", "binfmt_misc", "hugetlbfs", "efivarfs", "ramfs"}
+    """Sample recognized local filesystem types, skipping network mount types."""
+    local_types = {"ext2", "ext3", "ext4", "xfs", "btrfs", "vfat", "exfat",
+                   "ntfs", "ntfs3", "f2fs", "zfs"}
     disks: list[dict] = []
     seen: set[str] = set()
-    for part in psutil.disk_partitions(all=False):
-        if part.fstype in skip_fstypes or not part.fstype:
+    for part in islice(psutil.disk_partitions(all=False), 256):
+        if part.fstype not in local_types:
             continue
         if part.device in seen:
             continue
@@ -172,29 +185,27 @@ def list_startup_apps() -> dict:
     result: dict = {"systemd_system": [], "systemd_user": [], "autostart": []}
 
     # Enabled system services.
-    out = _run(["systemctl", "list-unit-files", "--type=service", "--state=enabled", "--no-legend", "--no-pager"])
+    out = _run("services")
     for line in out.splitlines():
         parts = line.split()
         if parts:
             result["systemd_system"].append(parts[0])
 
     # Enabled user services.
-    out = _run(["systemctl", "--user", "list-unit-files", "--type=service", "--state=enabled", "--no-legend", "--no-pager"])
+    out = _run("user_services")
     for line in out.splitlines():
         parts = line.split()
         if parts:
             result["systemd_user"].append(parts[0])
 
     # Desktop autostart entries (XDG).
-    import os
-    from pathlib import Path
     autostart_dirs = [
         Path.home() / ".config" / "autostart",
         Path("/etc/xdg/autostart"),
     ]
     for d in autostart_dirs:
         if d.is_dir():
-            for f in d.glob("*.desktop"):
+            for f in islice(d.glob("*.desktop"), 256):
                 result["autostart"].append(f.name)
 
     result["counts"] = {
@@ -217,7 +228,7 @@ def check_system_issues() -> dict:
     issues: list[dict] = []
 
     # Failed systemd units.
-    out = _run(["systemctl", "--failed", "--no-legend", "--no-pager"])
+    out = _run("failed")
     failed_units = [line.split()[0] for line in out.splitlines() if line.strip()]
     for unit in failed_units:
         issues.append({
@@ -228,8 +239,8 @@ def check_system_issues() -> dict:
         })
 
     # Recent error-level journal messages (last boot, priority err+).
-    if shutil.which("journalctl"):
-        out = _run(["journalctl", "-p", "err", "-b", "--no-pager", "-n", "20", "-o", "cat"])
+    if shutil.which("/usr/bin/journalctl"):
+        out = _run("journal")
         err_lines = [ln for ln in out.splitlines() if ln.strip()]
         # Summarise, don't flood — report count + a few samples.
         if err_lines:
@@ -352,9 +363,9 @@ def get_battery() -> dict:
             result["time_left_hours"] = round(batt.secsleft / 3600, 1)
 
     # upower for capacity/health (energy-full vs energy-full-design).
-    dev = _run(["bash", "-c", "upower -e | grep -m1 BAT"]).strip()
+    dev = _run("power").strip()
     if dev:
-        info = _run(["upower", "-i", dev])
+        info = _run(("battery", dev))
         parsed = {}
         for line in info.splitlines():
             if ":" in line:
@@ -395,23 +406,27 @@ def get_gpu() -> dict:
     Use for 'check my gpu / graphics card' questions.
     """
     gpus: list[dict] = []
-    out = _run(["bash", "-c", "lspci -k | grep -EA3 'VGA|3D|Display'"])
+    out = _run("pci")
     block: dict = {}
     for line in out.splitlines():
         low = line.lower()
-        if "vga" in low or "3d" in low or "display" in low:
+        if re.match(r"^[0-9a-f:.]+ (vga compatible|3d|display) controller:", low):
             if block:
                 gpus.append(block)
             name = line.split(":", 2)[-1].strip() if ":" in line else line.strip()
             block = {"name": name, "driver": None}
-        elif "kernel driver in use" in low:
+        elif line and not line[0].isspace():
+            if block:
+                gpus.append(block)
+            block = {}
+        elif block and low.strip().startswith("kernel driver in use:"):
             block["driver"] = line.split(":", 1)[-1].strip()
     if block:
         gpus.append(block)
 
     # VRAM for AMD GPUs (sysfs). Best-effort; not all GPUs expose it.
     vram = []
-    vout = _run(["bash", "-c", "cat /sys/class/drm/card*/device/mem_info_vram_total 2>/dev/null"])
+    vout = " ".join(_attributes("drm", r"card[0-9]+", "device/mem_info_vram_total"))
     for v in vout.split():
         try:
             vram.append(round(int(v) / 1024 / 1024 / 1024, 1))
@@ -429,7 +444,7 @@ def get_gpu() -> dict:
 # ---------------------------------------------------------------------------
 
 def get_network() -> dict:
-    """Network: online status, active connections, local IP."""
+    """Local NetworkManager connection state."""
     result: dict = {"online": False, "connections": [], "ip": None}
     # Active NetworkManager connections.
     out = checked_read.read("connections")
@@ -441,25 +456,13 @@ def get_network() -> dict:
             if len(parts) < 3:
                 return {"status": "invalid_or_oversized"}
             result["connections"].append({"name": parts[0], "type": parts[1]})
-    # Local IP.
-    ipout = _run(["bash", "-c", "ip -4 addr show scope global | grep -m1 inet"])
-    if ipout.strip():
-        try:
-            result["ip"] = ipout.strip().split()[1].split("/")[0]
-        except IndexError:
-            pass
     result["online"] = bool(result["connections"])
     return result
 
 
 def get_cpu_info() -> dict:
-    """CPU model, cores, and current per-core/overall usage."""
-    model = ""
-    out = _run(["bash", "-c", "grep -m1 'model name' /proc/cpuinfo"])
-    if ":" in out:
-        model = out.split(":", 1)[1].strip()
+    """CPU cores, and current per-core/overall usage."""
     return {
-        "model": model,
         "physical_cores": psutil.cpu_count(logical=False),
         "logical_cores": psutil.cpu_count(logical=True),
         "usage_percent": psutil.cpu_percent(interval=0.5),
@@ -526,25 +529,24 @@ def get_peripherals() -> dict:
     """Connected peripherals: USB devices, input devices, and monitors. Read-only."""
     result: dict = {"usb": [], "inputs": [], "monitors": []}
     # USB devices.
-    for line in _run(["lsusb"]).splitlines():
+    for line in _run("usb").splitlines():
         if "ID " in line:
             name = line.split("ID ", 1)[-1].strip()
             name = name.split(" ", 1)[-1] if " " in name else name
             if name and "root hub" not in name.lower():
                 result["usb"].append(name)
     # Input devices (keyboard/mouse) from /proc/bus/input/devices.
-    names = _run(["bash", "-c", "grep -i '^N: Name=' /proc/bus/input/devices"])
+    names = _small(Path("/proc/bus/input/devices"))
     for line in names.splitlines():
+        if not line.startswith("N: Name="):
+            continue
         n = line.split("=", 1)[-1].strip().strip('"')
         low = n.lower()
         if any(k in low for k in ("keyboard", "mouse", "touchpad", "trackpad")):
             result["inputs"].append(n)
     # Connected monitors via DRM.
-    mons = _run(["bash", "-c", "for f in /sys/class/drm/*/status; do echo \"$f $(cat $f)\"; done 2>/dev/null"])
-    for line in mons.splitlines():
-        if line.endswith("connected") and "disconnected" not in line:
-            dev = line.split("/")[-1].split(" ")[0] if "/" in line else line
-            result["monitors"].append(dev.replace("card", "display "))
+    result["monitors"] = [True for value in _attributes("drm", r"card[0-9]+-[A-Za-z0-9_-]+", "status")
+                          if value == "connected"]
     result["counts"] = {k: len(v) for k, v in result.items() if isinstance(v, list)}
     return result
 
@@ -554,19 +556,9 @@ def get_peripherals() -> dict:
 # ---------------------------------------------------------------------------
 
 def get_os_info() -> dict:
-    """OS name, version, kernel, desktop environment, architecture."""
+    """Kernel version and architecture."""
     import platform
-    pretty = ""
-    out = _run(["bash", "-c", "grep -m1 PRETTY_NAME /etc/os-release"])
-    if "=" in out:
-        pretty = out.split("=", 1)[1].strip().strip('"')
-    return {
-        "os": pretty or platform.system(),
-        "kernel": platform.release(),
-        "architecture": platform.machine(),
-        "desktop": _run(["bash", "-c", "echo $XDG_CURRENT_DESKTOP"]).strip() or "unknown",
-        "hostname": platform.node(),
-    }
+    return {"kernel": platform.release(), "architecture": platform.machine()}
 
 
 def get_disk_io() -> dict:
@@ -609,8 +601,8 @@ def get_kernel_errors() -> dict:
 
 def get_fan_speed() -> dict:
     """Fan speeds from sensors, if available."""
-    out = _run(["bash", "-c", "sensors 2>/dev/null | grep -i fan"])
-    fans = [ln.strip() for ln in out.splitlines() if ln.strip()]
+    out = _run("fans")
+    fans = [ln.strip() for ln in out.splitlines() if "fan" in ln.lower()]
     return {"fans": fans, "count": len(fans)}
 
 
@@ -652,7 +644,7 @@ def get_process_by_name(name: str) -> dict:
 def get_gpu_usage() -> dict:
     """Overall GPU usage % (AMD sysfs). Per-app breakdown isn't available on Linux without root tools."""
     usage = []
-    out = _run(["bash", "-c", "cat /sys/class/drm/card*/device/gpu_busy_percent 2>/dev/null"])
+    out = " ".join(_attributes("drm", r"card[0-9]+", "device/gpu_busy_percent"))
     for v in out.split():
         try:
             usage.append(int(v))
@@ -665,7 +657,7 @@ def get_gpu_usage() -> dict:
 def get_bios_info() -> dict:
     """Motherboard/BIOS vendor, version, and date (dmidecode may need root; falls back to sysfs)."""
     def rd(p):
-        return _run(["bash", "-c", f"cat {p} 2>/dev/null"]).strip()
+        return _small(Path(p)).strip()
     return {
         "bios_vendor": rd("/sys/class/dmi/id/bios_vendor"),
         "bios_version": rd("/sys/class/dmi/id/bios_version"),
@@ -683,7 +675,7 @@ def get_power_info() -> dict:
     except (AttributeError, OSError):
         pass
     result = {"on_ac_power": batt.power_plugged if batt else None}
-    draw = _run(["bash", "-c", "cat /sys/class/power_supply/BAT*/power_now 2>/dev/null"]).strip()
+    draw = " ".join(_attributes("power_supply", r"BAT[0-9]+", "power_now")).strip()
     if draw:
         try:
             result["power_draw_watts"] = round(int(draw.split()[0]) / 1_000_000, 1)
@@ -729,33 +721,38 @@ def get_zombie_processes() -> dict:
 
 
 def get_disk_health() -> dict:
-    """SMART overall health for drives, if smartctl is readable without root; else a note."""
-    out = _run(["bash", "-c", "lsblk -dn -o NAME,SIZE,TYPE | grep disk"])
+    """Device inventory only. Does not perform SMART queries."""
+    out = _run("drives")
     drives = []
     for line in out.splitlines():
         parts = line.split()
-        if parts:
+        if len(parts) == 3 and parts[2] == "disk":
             drives.append({"device": parts[0], "size": parts[1] if len(parts) > 1 else ""})
     return {"drives": drives, "note": "Deep SMART health needs admin rights; use a fix guide to check manually."}
 
 
 def get_boot_time_analysis() -> dict:
     """What took longest during the last boot (systemd-analyze blame, top 8)."""
-    total = _run(["bash", "-c", "systemd-analyze 2>/dev/null | head -1"]).strip()
-    blame = _run(["bash", "-c", "systemd-analyze blame 2>/dev/null | head -8"])
-    items = [ln.strip() for ln in blame.splitlines() if ln.strip()]
+    total = _run("boot").partition("\n")[0].strip()
+    blame = _run("blame")
+    items = [ln.strip() for ln in blame.splitlines()[:8] if ln.strip()]
     return {"total": total, "slowest_services": items}
 
 
 def get_recent_installs() -> dict:
     """Recently installed/upgraded packages (from dpkg log)."""
-    out = _run(["bash", "-c", "grep -h ' install \\| upgrade ' /var/log/dpkg.log 2>/dev/null | tail -12"])
+    try:
+        with Path("/var/log/dpkg.log").open("rb") as stream:
+            stream.seek(max(0, stream.seek(0, 2) - 65536))
+            out = stream.read(65536).decode("utf-8", "replace")
+    except OSError:
+        return {"status": "unavailable"}
     items = []
     for line in out.splitlines():
         parts = line.split()
-        if len(parts) >= 4:
+        if len(parts) >= 4 and parts[2] in {"install", "upgrade"}:
             items.append({"date": parts[0], "action": parts[2], "package": parts[3]})
-    return {"recent": items, "count": len(items)}
+    return {"recent": items[-12:], "count": min(12, len(items))}
 
 
 def get_app_count() -> dict:
