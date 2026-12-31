@@ -20,3 +20,7 @@ Invalid usage exits 2.
   from watchdog and watchdog_thresh. A zero threshold disables detection
   even with the switch on. These separate reads cannot verify individual
   CPU coverage, exact detection delays or a hardware reset watchdog.
+- `get_panic_reboot_policy` reports `mode` and `delay_seconds` from
+  kernel.panic. Negative values mean immediate (0 seconds), zero means
+  wait_indefinitely (null), and positive values mean delayed. External
+  watchdogs and crash handling can affect actual restart behavior.

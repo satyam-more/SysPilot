@@ -64,6 +64,22 @@ def get_lockup_watchdog():
     }
 
 
+@_tool
+def get_panic_reboot_policy():
+    """Report the configured automatic restart behavior after a kernel panic."""
+    raw = _read("/proc/sys/kernel/panic")
+    if not re.fullmatch(r"-?[0-9]{1,10}", raw):
+        raise ValueError
+    delay = int(raw)
+    if not -(2**31) <= delay < 2**31:
+        raise ValueError
+    if delay < 0:
+        return {"mode": "immediate", "delay_seconds": 0}
+    if delay == 0:
+        return {"mode": "wait_indefinitely", "delay_seconds": None}
+    return {"mode": "delayed", "delay_seconds": delay}
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

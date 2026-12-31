@@ -20,6 +20,9 @@ CASES = {
         {"/proc/sys/kernel/watchdog": b"1\n", "/proc/sys/kernel/watchdog_thresh": b"10\n"},
         dict(watchdog_switch=True, threshold_seconds=10),
     ),
+    "get_panic_reboot_policy": (
+        {"/proc/sys/kernel/panic": b"30\n"}, dict(mode="delayed", delay_seconds=30),
+    ),
 }
 
 
@@ -119,3 +122,17 @@ def test_zero_threshold(source):
 def test_unknown_watchdog_flag(source):
     source.return_value = io.BytesIO(b"2")
     assert recovery.get_lockup_watchdog() == {"status": "invalid_or_oversized"}
+
+
+@pytest.mark.parametrize("raw,mode,delay", [
+    (b"-1", "immediate", 0), (b"0", "wait_indefinitely", None), (b"1", "delayed", 1),
+])
+def test_reboot_modes(source, raw, mode, delay):
+    source.return_value = io.BytesIO(raw)
+    assert recovery.get_panic_reboot_policy() == {"status": "ok", "mode": mode, "delay_seconds": delay}
+
+
+@pytest.mark.parametrize("raw", [b"-2147483649", b"2147483648", b"PRIVATE", b"1 2"])
+def test_bad_panic(source, raw):
+    source.return_value = io.BytesIO(raw)
+    assert recovery.get_panic_reboot_policy() == {"status": "invalid_or_oversized"}
