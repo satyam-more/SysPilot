@@ -75,6 +75,17 @@ def get_slab_usage():
     }, ["kB"])
 
 
+@_tool
+def get_hugepage_pool():
+    """Default HugeTLB pool from Linux memory accounting."""
+    return _collect("/proc/meminfo", {
+        "HugePages_Total:": "total_pages",
+        "HugePages_Free:": "free_pages",
+        "HugePages_Rsvd:": "reserved_pages",
+        "HugePages_Surp:": "surplus_pages",
+    }, [])
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

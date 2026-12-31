@@ -23,6 +23,11 @@ CASES = {
         "/proc/meminfo", b"SUnreclaim: 0 kB\nSReclaimable: 17 kB\n",
         dict(reclaimable_kib=17, unreclaimable_kib=0),
     ),
+    "get_hugepage_pool": (
+        "/proc/meminfo",
+        b"HugePages_Total: 17\nHugePages_Free: 5\nHugePages_Rsvd: 4\nHugePages_Surp: 1\n",
+        dict(total_pages=17, free_pages=5, reserved_pages=4, surplus_pages=1),
+    ),
 }
 
 

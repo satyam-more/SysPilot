@@ -20,3 +20,5 @@ time guarantee. These indicators cannot establish malware or root cause.
   Compare two samples within a boot for traffic. These cumulative page counts omit page size and do not report current swap occupancy.
 - `get_slab_usage` (/proc/meminfo) returns `reclaimable_kib`, `unreclaimable_kib`.
   Reclaimable slab is not necessarily available immediately. A high reading alone does not establish a leak.
+- `get_hugepage_pool` (/proc/meminfo) returns `total_pages`, `free_pages`, `reserved_pages`, `surplus_pages`.
+  Counts cover the default HugeTLB page size only. Reservations can overlap free pages. Transparent huge pages are separate.
