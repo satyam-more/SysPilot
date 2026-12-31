@@ -57,6 +57,16 @@ def get_aio_capacity():
     }
 
 
+@_tool
+def get_inotify_limits():
+    """Report per-user inotify watch and instance limits and per-instance queue ceiling."""
+    return {
+        "watches_per_user": _count(_read("/proc/sys/fs/inotify/max_user_watches").strip()),
+        "instances_per_user": _count(_read("/proc/sys/fs/inotify/max_user_instances").strip()),
+        "events_per_instance": _count(_read("/proc/sys/fs/inotify/max_queued_events").strip()),
+    }
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

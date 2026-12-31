@@ -20,6 +20,12 @@ CASES = {
         {"/proc/sys/fs/aio-nr": b"10\n", "/proc/sys/fs/aio-max-nr": b"65536\n"},
         dict(reserved_events=10, max_events=65536),
     ),
+    "get_inotify_limits": (
+        {"/proc/sys/fs/inotify/max_user_watches": b"8192\n",
+         "/proc/sys/fs/inotify/max_user_instances": b"128\n",
+         "/proc/sys/fs/inotify/max_queued_events": b"16384\n"},
+        dict(watches_per_user=8192, instances_per_user=128, events_per_instance=16384),
+    ),
 }
 
 
@@ -108,3 +114,9 @@ def test_aio_missing_limit(source):
 def test_aio_zero(source):
     source.side_effect = [io.BytesIO(b"0"), io.BytesIO(b"0")]
     assert fs_accounting.get_aio_capacity() == {"status": "ok", "reserved_events": 0, "max_events": 0}
+
+
+@pytest.mark.parametrize("last", [b"PRIVATE", b"1 2", b"-1", b"1" * 129])
+def test_bad_queue(source, last):
+    source.side_effect = [io.BytesIO(b"1"), io.BytesIO(b"2"), io.BytesIO(last)]
+    assert fs_accounting.get_inotify_limits() == {"status": "invalid_or_oversized"}

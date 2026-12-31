@@ -20,3 +20,6 @@ changes. Kernel response times are unbounded.
 - `get_aio_capacity` reports `reserved_events` and `max_events` from
   fs/aio-nr and fs/aio-max-nr. Native Linux AIO context reservations
   differ from active requests and exclude io_uring.
+- `get_inotify_limits` reads fs/inotify limits for `watches_per_user`,
+  `instances_per_user` and `events_per_instance`. The queue limit applies
+  at instance creation. No current watch counts or watched paths are read.
