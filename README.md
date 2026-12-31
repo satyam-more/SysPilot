@@ -1,12 +1,12 @@
 # SysPilot
 
-**[Linux CLI · v0.1.0-alpha.9](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.9) — pending publication.** The release link will work once published. Until then, use the [published alpha.8 CLI](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.8) and its [installation instructions](https://github.com/satyam-more/SysPilot/blob/v0.1.0-alpha.8/docs/local-diagnostics.md).
+**[Download the Linux CLI · v0.1.0-alpha.9](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.9).** If the release assets are not yet available, use the [alpha.8 CLI](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.8) and its [versioned installation instructions](https://github.com/satyam-more/SysPilot/blob/v0.1.0-alpha.8/docs/local-diagnostics.md).
 
 Run any of **100 read-only diagnostics** locally, one at a time. No AI model, API key or server is required. For example, you can rank processes by RAM use or check how much time tasks spend waiting for CPU.
 
 [Try the simulated web demo](https://syspilot-demo.pages.dev). It shows synthetic readings, recorded alpha.3 examples and scripted explanations. It has no access to your device and makes no live AI requests.
 
-## Install alpha.9 after publication
+## Install alpha.9
 
 Download `SysPilot-local-0.1.0-alpha.9.tar.gz` from the [alpha.9 release assets](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.9) into a new empty directory. Use Linux with Python 3.12 and venv. Run this block there as a regular user. A failed check stops the chain.
 
