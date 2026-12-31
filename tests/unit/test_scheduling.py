@@ -1,0 +1,100 @@
+import builtins
+import io
+import json
+import os
+import runpy
+import sys
+from unittest.mock import MagicMock
+
+import pytest
+
+from backend.mcp_server import agent_tools, scheduling
+
+
+CASES = {
+    "get_task_churn": (
+        {"/proc/stat": b"\nPRIVATE 3\nctxt 123\nprocesses 45\n"},
+        dict(context_switches=123, tasks_created=45),
+    ),
+}
+
+
+@pytest.fixture
+def source(monkeypatch):
+    opener = MagicMock()
+    monkeypatch.setattr(scheduling, "open", opener, raising=False)
+    return opener
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_agent(name, source, monkeypatch):
+    inputs, expected = CASES[name]
+    streams = [io.BytesIO(data) for data in inputs.values()]
+    source.side_effect = streams
+    assert agent_tools.execute(name, {}) == {"status": "ok", **expected}
+    assert all(stream.closed for stream in streams)
+    assert [call.args for call in source.call_args_list] == [(path, "rb") for path in inputs]
+    fake = MagicMock()
+    monkeypatch.setattr(scheduling, "os", fake)
+    for path, call in zip(inputs, source.call_args_list):
+        call.kwargs["opener"](path, os.O_WRONLY)
+        fake.open.assert_called_with(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+
+
+@pytest.mark.parametrize("name", CASES)
+@pytest.mark.filterwarnings("ignore:.*found in sys.modules.*:RuntimeWarning")
+def test_cli(name, monkeypatch, capsys):
+    inputs, expected = CASES[name]
+    source = MagicMock(side_effect=[io.BytesIO(data) for data in inputs.values()])
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "argv", ["scheduling", name])
+        patch.setattr(builtins, "open", source)
+        with pytest.raises(SystemExit) as exit_info:
+            runpy.run_module(scheduling.__name__, run_name="__main__")
+    assert exit_info.value.code == 0
+    assert [call.args for call in source.call_args_list] == [(path, "rb") for path in inputs]
+    assert json.loads(capsys.readouterr().out) == {"status": "ok", **expected}
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_contract(name, source, capsys):
+    assert agent_tools._TOOLS[name]["parameters"] == {
+        "type": "object", "properties": {}, "additionalProperties": False,
+    }
+    for args in (None, [], {"path": "PRIVATE"}, {"command": "PRIVATE"}):
+        assert agent_tools.execute(name, args) == {"error": "Expected an empty object"}
+    for argv in ([], [name, "PRIVATE"], ["PRIVATE"]):
+        assert scheduling.main(argv) == 2
+    assert "PRIVATE" not in capsys.readouterr().err
+    source.assert_not_called()
+
+
+@pytest.mark.parametrize("name", CASES)
+@pytest.mark.parametrize("error,status", [
+    (PermissionError, "permission_denied"), (FileNotFoundError, "unavailable"),
+    (BlockingIOError, "unavailable"),
+])
+def test_error(name, source, error, status, capsys):
+    source.side_effect = error("PRIVATE")
+    assert scheduling.main([name]) == 1
+    assert json.loads(capsys.readouterr().out) == {"status": status}
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_limits(name, source):
+    for data in (b"x" * 65537, b"\xff"):
+        source.return_value = io.BytesIO(data)
+        assert scheduling.TOOLS[name]() == {"status": "invalid_or_oversized"}
+
+
+@pytest.mark.parametrize("data", [
+    b"ctxt 1\nctxt 1", b"processes -1", b"ctxt 18446744073709551616", b"ctxt 2 PRIVATE",
+])
+def test_invalid_churn(data, source):
+    source.return_value = io.BytesIO(data)
+    assert scheduling.get_task_churn() == {"status": "invalid_or_oversized"}
+
+
+def test_missing_churn(source):
+    source.return_value = io.BytesIO(b"ctxt 2")
+    assert scheduling.get_task_churn() == {"status": "unavailable"}

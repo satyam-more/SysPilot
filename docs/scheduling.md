@@ -1,0 +1,18 @@
+# Linux CPU scheduling diagnostics
+
+From a Python 3.10+ checkout run
+`python -m backend.mcp_server.scheduling get_task_churn`
+or substitute a registry name below. The standard-library CLI is local.
+System agent calls accept exactly `{}` and can forward aggregate results
+to a configured provider at a cost. No changes to HTTP actions or snapshot MCP.
+
+Exit 0 returns JSON with status ok and the listed fields. Exit 1 returns
+permission_denied, unavailable or invalid_or_oversized in status. Invalid
+usage exits 2. Trusted procfs is assumed. Containers can see host-wide
+totals. Each bound permits one additional overflow byte. No kernel response
+time guarantee. Compare cumulative counters within a boot. A high total
+alone cannot identify a cause.
+
+- `get_task_churn` reads /proc/stat (64 KiB) for cumulative
+  `context_switches` and `tasks_created`, including threads.
+  Divide changes by elapsed seconds to compare rates.
