@@ -20,6 +20,11 @@ CASES = {
         {"/proc/stat": b"cpu  1 2 3 4 5 6 7 8 1 2\ncpu0 99 0 0 0 0 0 0 0"},
         dict(steal_ticks=8, total_ticks=36),
     ),
+    "get_runqueue_delay": (
+        {"/proc/schedstat": b"version 17\ntimestamp 42\ncpu0 0 0 0 0 0 0 700 12 3\n"
+                            b"domain0 PRIVATE\ncpu2 0 0 0 0 0 0 300 8 2\n"},
+        dict(queue_wait_ns=20, timeslices=5),
+    ),
 }
 
 
@@ -108,3 +113,13 @@ def test_missing_churn(source):
 def test_bad_cpu(data, source):
     source.return_value = io.BytesIO(data)
     assert scheduling.get_cpu_steal()["status"] != "ok"
+
+
+@pytest.mark.parametrize("data", [
+    b"", b"version 18", b"version 16", b"version 15\ncpu0 1",
+    b"version 17\ncpuX 0 0 0 0 0 0 0 0 0",
+    b"version 17" + b"\ncpu0 0 0 0 0 0 0 0 0 0" * 2,
+])
+def test_bad_schedstat(data, source):
+    source.return_value = io.BytesIO(data)
+    assert scheduling.get_runqueue_delay()["status"] != "ok"

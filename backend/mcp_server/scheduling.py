@@ -70,6 +70,30 @@ def get_cpu_steal():
     return {"steal_ticks": ticks[7], "total_ticks": sum(ticks)}
 
 
+@_tool
+def get_runqueue_delay():
+    """Aggregate scheduler wait nanoseconds and timeslices across visible CPU rows."""
+    lines = _read("/proc/schedstat").splitlines()
+    if not lines or lines[0] not in ("version 15", "version 16", "version 17"):
+        raise OSError
+    seen = set()
+    delay = slices = 0
+    for line in lines[1:]:
+        if not line.startswith("cpu"):
+            continue
+        fields = line.split()
+        if len(fields) != 10 or not re.fullmatch(r"cpu[0-9]+", fields[0]):
+            raise ValueError
+        if fields[0] in seen:
+            raise ValueError
+        seen.add(fields[0])
+        delay += _count(fields[8])
+        slices += _count(fields[9])
+    if not seen:
+        raise OSError
+    return {"queue_wait_ns": delay, "timeslices": slices}
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

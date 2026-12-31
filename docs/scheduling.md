@@ -20,3 +20,7 @@ alone cannot identify a cause.
   `total_ticks` across CPUs. The first eight fields already include
   guest time. Compare changes over the same interval. Zero steal does
   not rule out virtualization. I/O wait accounting can be imprecise.
+- `get_runqueue_delay` sums cumulative `queue_wait_ns` and `timeslices`
+  across visible CPU rows in /proc/schedstat versions 15–17 (64 KiB).
+  Wait is summed across tasks, so it can exceed elapsed time. Disabled
+  statistics can yield zeros. Large systems may exceed the read bound.
