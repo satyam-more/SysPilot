@@ -15,6 +15,10 @@ CASES = {
     "get_suspend_mode": (
         {"/sys/power/mem_sleep": b"s2idle [deep]\n"}, dict(selected="deep", options=2),
     ),
+    "get_hibernation_policy": (
+        {"/sys/power/disk": b"[platform] shutdown reboot suspend test_resume\n"},
+        dict(selected="platform", options=5),
+    ),
 }
 
 
@@ -97,3 +101,13 @@ def test_bad_selection(data, source):
 def test_single_mode(source):
     source.return_value = io.BytesIO(b"[s2idle]")
     assert power.get_suspend_mode() == {"status": "ok", "selected": "s2idle", "options": 1}
+
+
+def test_disabled_hibernation(source):
+    source.return_value = io.BytesIO(b"[disabled]\n")
+    assert power.get_hibernation_policy() == {"status": "ok", "selected": "disabled", "options": 1}
+
+
+def test_unrecognized_disk_mode(source):
+    source.return_value = io.BytesIO(b"[shutdown] PRIVATE")
+    assert power.get_hibernation_policy() == {"status": "invalid_or_oversized"}

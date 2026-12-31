@@ -16,3 +16,6 @@ Invalid usage exits 2. Settings cannot establish actual power savings.
 - `get_suspend_mode` returns the `selected` mem_sleep variant and number
   of `options`. The selection applies to mem sleep requests. It does
   not measure past suspend outcomes or prove that sleep will succeed.
+- `get_hibernation_policy` returns the `selected` disk action and number
+  of listed `options`. A single disabled marker means no usable action.
+  Other selections do not verify swap capacity or resume configuration.

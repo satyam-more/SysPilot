@@ -60,6 +60,14 @@ def get_suspend_mode():
     return _selection("/sys/power/mem_sleep", {"s2idle", "shallow", "deep"})
 
 
+@_tool
+def get_hibernation_policy():
+    """Report the selected post-image hibernation action and option count."""
+    return _selection("/sys/power/disk", {
+        "platform", "shutdown", "reboot", "suspend", "test_resume", "disabled",
+    })
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
