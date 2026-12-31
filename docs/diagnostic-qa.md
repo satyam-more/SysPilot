@@ -1,6 +1,6 @@
 # Independent diagnostic quality gate
 
-Run `python scripts/check_diagnostic_coverage.py` from a Python 3.12 development environment with the repository's test dependencies. This runs the eight read-only diagnostic modules and independent network, storage, policy, reliability, memory and scheduling cases with guarded external operations and mocked collectors. It fails below 80% measured executable-line or conditional-bytecode branch-outcome coverage for any diagnostic module. The branch metric counts both outcomes of conditional jumps and `FOR_ITER` instructions using Python's `sys.monitoring`; it is not a coverage.py report and does not guarantee every exception path or runtime behavior was exercised.
+Run `python scripts/check_diagnostic_coverage.py` from a Python 3.12 development environment with the repository's test dependencies. This runs the nine read-only diagnostic modules and independent network, storage, policy, reliability, memory, scheduling and cgroup cases with guarded external operations and mocked collectors. It fails below 80% measured executable-line or conditional-bytecode branch-outcome coverage for any diagnostic module. The branch metric counts both outcomes of conditional jumps and `FOR_ITER` instructions using Python's `sys.monitoring`; it is not a coverage.py report and does not guarantee every exception path or runtime behavior was exercised.
 
 | Module | Executable lines | Conditional branch outcomes |
 |---|---:|---:|
@@ -12,6 +12,7 @@ Run `python scripts/check_diagnostic_coverage.py` from a Python 3.12 development
 | Reliability | 92/92 (100.00%) | 46/50 (92.00%) |
 | Memory accounting | 82/82 (100.00%) | 34/36 (94.44%) |
 | CPU scheduling | 99/99 (100.00%) | 66/68 (97.06%) |
+| Cgroup v2 limits | 94/94 (100.00%) | 54/56 (96.43%) |
 
 562 targeted mocked tests passed, including 57 independent network, 62 independent storage, 80 independent policy, and 64 independent reliability QA cases; 691 mocked full-suite tests passed. Earlier batches also passed 95 independent performance and 90 independent hardware assertions. Source review and output-redaction checks were performed. These measurements apply to the six new diagnostic modules at PR #16's reviewed head `87de887ca479e42db9a2debad5fd829f479c4b2d`, not the entire repository. Real hardware, live network/provider calls, standalone MCP transport and production integration remain unverified.
 
@@ -22,3 +23,7 @@ At reviewed head `44a48e073c59256c685e1fc0a14426c57dd7cc32`, independent memory 
 ## Batch 8 QA
 
 At reviewed head `447095e48c0a9d9a4abe5b01bf2669482e06d5e2`, 58 independent fixture cases exercised all five scheduling tools, including fixed reads, byte limits and flags, exact aggregation at uint64 boundaries, version and malformed rows, permission and timeout failures, argument rejection, and real-time budget limits. 782 targeted guarded tests and 911 full fixture-only regression tests passed (one dependency deprecation warning). Coverage applies to eight modules only; no live hardware or provider validation.
+
+## Batch 9 QA
+
+At reviewed head `0362bf4cd9ff8024cba6f9918f733b069190cb41`, 62 independent fixture cases covered five visible-root cgroup limit checks. Checked exact reads/byte bounds/flags and fields, permission/timeout failure, no input override, numeric bounds, nonoverlapping CPU ranges and aggregated I/O limits. 904 targeted guarded tests and 1033 fixture-only regression tests passed (one dependency warning). All nine modules exceed 80% for both measures. No live cgroup, hardware, provider, or full app validation.
