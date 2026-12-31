@@ -19,6 +19,10 @@ CASES = {
         {"/sys/power/disk": b"[platform] shutdown reboot suspend test_resume\n"},
         dict(selected="platform", options=5),
     ),
+    "get_pcie_aspm_policy": (
+        {"/sys/module/pcie_aspm/parameters/policy": b"default performance [powersave] powersupersave \n"},
+        dict(selected="powersave", options=4),
+    ),
 }
 
 
@@ -111,3 +115,8 @@ def test_disabled_hibernation(source):
 def test_unrecognized_disk_mode(source):
     source.return_value = io.BytesIO(b"[shutdown] PRIVATE")
     assert power.get_hibernation_policy() == {"status": "invalid_or_oversized"}
+
+
+def test_aspm_unknown(source):
+    source.return_value = io.BytesIO(b"default [PRIVATE]")
+    assert power.get_pcie_aspm_policy() == {"status": "invalid_or_oversized"}

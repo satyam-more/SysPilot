@@ -19,3 +19,5 @@ Invalid usage exits 2. Settings cannot establish actual power savings.
 - `get_hibernation_policy` returns the `selected` disk action and number
   of listed `options`. A single disabled marker means no usable action.
   Other selections do not verify swap capacity or resume configuration.
+- `get_pcie_aspm_policy` returns the global `selected` ASPM policy and
+  count of `options`. Actual link states depend on device and firmware.

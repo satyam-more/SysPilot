@@ -68,6 +68,14 @@ def get_hibernation_policy():
     })
 
 
+@_tool
+def get_pcie_aspm_policy():
+    """Report the global PCI Express active state power management policy."""
+    return _selection("/sys/module/pcie_aspm/parameters/policy", {
+        "default", "performance", "powersave", "powersupersave",
+    })
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
