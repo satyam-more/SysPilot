@@ -23,6 +23,9 @@ CASES = {
     "get_panic_reboot_policy": (
         {"/proc/sys/kernel/panic": b"30\n"}, dict(mode="delayed", delay_seconds=30),
     ),
+    "get_crash_kernel_status": (
+        {"/sys/kernel/kexec_crash_loaded": b"0\n"}, dict(loaded=False),
+    ),
 }
 
 
@@ -136,3 +139,14 @@ def test_reboot_modes(source, raw, mode, delay):
 def test_bad_panic(source, raw):
     source.return_value = io.BytesIO(raw)
     assert recovery.get_panic_reboot_policy() == {"status": "invalid_or_oversized"}
+
+
+def test_loaded(source):
+    source.return_value = io.BytesIO(b"1")
+    assert recovery.get_crash_kernel_status() == {"status": "ok", "loaded": True}
+
+
+@pytest.mark.parametrize("raw", [b"", b"01", b"PRIVATE", b"0\n1"])
+def test_bad_capture_flag(source, raw):
+    source.return_value = io.BytesIO(raw)
+    assert recovery.get_crash_kernel_status() == {"status": "invalid_or_oversized"}

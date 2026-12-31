@@ -80,6 +80,12 @@ def get_panic_reboot_policy():
     return {"mode": "delayed", "delay_seconds": delay}
 
 
+@_tool
+def get_crash_kernel_status():
+    """Report whether a crash capture kernel image is currently loaded."""
+    return {"loaded": _flag("/sys/kernel/kexec_crash_loaded")}
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

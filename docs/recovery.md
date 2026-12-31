@@ -24,3 +24,6 @@ Invalid usage exits 2.
   kernel.panic. Negative values mean immediate (0 seconds), zero means
   wait_indefinitely (null), and positive values mean delayed. External
   watchdogs and crash handling can affect actual restart behavior.
+- `get_crash_kernel_status` reads kexec_crash_loaded to report `loaded`.
+  A loaded image cannot guarantee successful crash capture or storage.
+  Missing support returns unavailable. No crash images or logs are read.
