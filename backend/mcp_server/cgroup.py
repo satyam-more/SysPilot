@@ -73,6 +73,25 @@ def get_cgroup_task_limit():
     }
 
 
+@_tool
+def get_cgroup_cpu_set():
+    """Count effective logical CPUs at the visible cgroup v2 root without exposing IDs."""
+    text = _read("/sys/fs/cgroup/cpuset.cpus.effective", 4096).removesuffix("\n")
+    if not text:
+        raise OSError
+    previous = -1
+    total = 0
+    for span in text.split(","):
+        first, dash, last = span.partition("-")
+        start = _count(first)
+        end = _count(last) if dash else start
+        if start <= previous or end < start or end >= 2**32:
+            raise ValueError
+        total += end - start + 1
+        previous = end
+    return {"effective_cpus": total}
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

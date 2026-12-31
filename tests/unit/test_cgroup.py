@@ -24,6 +24,9 @@ CASES = {
         {"/sys/fs/cgroup/pids.current": b"19\n", "/sys/fs/cgroup/pids.max": b"12\n"},
         dict(current_tasks=19, max_tasks=12),
     ),
+    "get_cgroup_cpu_set": (
+        {"/sys/fs/cgroup/cpuset.cpus.effective": b"0-3,6,8-10\n"}, dict(effective_cpus=8),
+    ),
 }
 
 
@@ -128,3 +131,14 @@ def test_unlimited_tasks(source):
 def test_invalid_tasks(source):
     source.side_effect = [io.BytesIO(b"1"), io.BytesIO(b"-1")]
     assert cgroup.get_cgroup_task_limit() == {"status": "invalid_or_oversized"}
+
+
+@pytest.mark.parametrize("data", [b"0-2,2", b"2-1", b"0-", b"4294967296", b"1,,2", b"2,1"])
+def test_bad_set(source, data):
+    source.return_value = io.BytesIO(data)
+    assert cgroup.get_cgroup_cpu_set() == {"status": "invalid_or_oversized"}
+
+
+def test_empty_set(source):
+    source.return_value = io.BytesIO(b"\n")
+    assert cgroup.get_cgroup_cpu_set() == {"status": "unavailable"}

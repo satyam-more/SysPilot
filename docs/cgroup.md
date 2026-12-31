@@ -27,3 +27,6 @@ Invalid usage exits 2. No snapshot MCP or HTTP action changes.
 - `get_cgroup_task_limit` returns `current_tasks` and `max_tasks`
   from pids.current and pids.max. Tasks include threads. Migration or
   lowering a limit can leave the count above the ceiling.
+- `get_cgroup_cpu_set` counts `effective_cpus` from sorted, disjoint
+  cpuset.cpus.effective ranges (4 KiB). Per-task affinity can be narrower.
+  An empty list returns unavailable. No CPU identifiers are returned.
