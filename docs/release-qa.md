@@ -32,3 +32,5 @@ Before publishing, verify the archive manifest, digest, clean install and synthe
 - Alpha.14 candidate adds five passive network queue tools from PR #25. 60 independent fixture cases, 1156 fixture-only regression tests; 100% executable lines and 95.65% conditional-bytecode branches. No active networking, hardware or provider validation.
 
 - Alpha.15 candidate adds five power policy tools from PR #27. 61 independent fixture cases, 1274 fixture-only regression tests; 100% executable lines and 95.83% conditional-bytecode branches. No live power settings or provider validation.
+
+- Alpha.16 candidate adds five filesystem accounting tools from PR #29. 60 independent fixture cases, 1387 fixture-only regression tests; 100% executable lines and 93.75% conditional-bytecode branches. No user file scans, live hardware or provider validation.

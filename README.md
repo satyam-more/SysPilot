@@ -1,4 +1,4 @@
-# SysPilot Linux snapshot · v0.1.0-alpha.15
+# SysPilot Linux snapshot · v0.1.0-alpha.16
 
 **This preview supports a read-only terminal command and read-only MCP over stdio.** Get CPU, memory and root disk usage percentages and uptime in hours without an AI key or a listening port. Use a trusted client on your own Linux machine. A client can forward results to a provider.
 
@@ -43,7 +43,7 @@ RAM and CPU skip unusable process records before ranking. If no positive valid r
 
 Only RAM and CPU accept this flag, before or after the check name. It adds a local label of up to 32 ASCII letters, digits, dots, underscores, plus signs or hyphens, starting with a letter or digit. Other labels appear as hidden. Missing names appear as unknown. Process labels can be misleading or personally identifying even after filtering. Keep named output private. The MCP profile has no access to this option.
 
-## Five performance checks (batch 1 of 11)
+## Five performance checks (batch 1 of 12)
 
 Run these local, read-only commands from this directory as a regular Linux user:
 
@@ -57,7 +57,7 @@ Run these local, read-only commands from this directory as a regular Linux user:
 
 They return JSON aggregate readings from fixed Linux kernel files, with no raw lines or process identifiers. PSI requires kernel support; cgroup v2 root counters may be unavailable and can differ from your caller's cgroup. These tools neither diagnose malware nor confirm an OOM kill. See [performance guide](docs/performance.md) for exit codes, data scope, privacy and limitations. These five checks are CLI-only in the minimal archive; the separate development agent exposes them, but the two-tool MCP snapshot is unchanged.
 
-## Five hardware and driver checks (batch 2 of 11)
+## Five hardware and driver checks (batch 2 of 12)
 
 ```bash
 .venv/bin/python -m backend.mcp_server.hardware get_pci_binding
@@ -69,7 +69,7 @@ They return JSON aggregate readings from fixed Linux kernel files, with no raw l
 
 These local-only checks return aggregate counts, not device identities or raw kernel logs. USB and firmware checks sample up to 256 oldest available kernel records and may return unavailable under normal user permissions. Do not elevate privileges. The sample can omit later messages, and text matches are heuristic. Read the [hardware guide](docs/hardware.md) for the remaining limitations. The full development system agent exposes these tools but is not included in this release.
 
-## Five network checks (batch 3 of 11)
+## Five network checks (batch 3 of 12)
 
 ```bash
 .venv/bin/python -m backend.mcp_server.network get_link_states
@@ -81,7 +81,7 @@ These local-only checks return aggregate counts, not device identities or raw ke
 
 These local-only checks return aggregate link states, errors and drops, IPv4 default-route counts, resolver configuration counts and TCP retransmission/failed connection counts. They make no external requests and return no raw interface names, IP addresses or DNS names. They cannot prove connectivity or firewall status. See [network guide](docs/network.md) for scope and limits.
 
-## Five storage checks (batch 4 of 11)
+## Five storage checks (batch 4 of 12)
 
 ```bash
 .venv/bin/python -m backend.mcp_server.storage get_root_inodes
@@ -93,7 +93,7 @@ These local-only checks return aggregate link states, errors and drops, IPv4 def
 
 These checks return aggregate inode use, read-only mount counts, Linux MD RAID slot-map redundancy, possible filesystem warning/error counts and cumulative mean I/O timing. They are not SMART tests and cannot establish disk health. Kernel warning access may be restricted; leave permissions unchanged. See [storage guide](docs/storage.md) for limits. No raw file names, paths, device IDs, or error messages are printed.
 
-## Five defensive security policy checks (batch 5 of 11)
+## Five defensive security policy checks (batch 5 of 12)
 
 ```bash
 .venv/bin/python -m backend.mcp_server.policy get_aslr_policy
@@ -105,7 +105,7 @@ These checks return aggregate inode use, read-only mount counts, Linux MD RAID s
 
 These read-only policy indicators read fixed configuration settings and report only recognized modes. They do not change any settings, load programs or establish overall system safety or malware status. Missing data never implies a disabled policy. Keep security settings private; no provider is involved in the local CLI. See [policy guide](docs/policy.md) for scope and exit codes.
 
-## Five system reliability checks (batch 6 of 11)
+## Five system reliability checks (batch 6 of 12)
 
 ```bash
 .venv/bin/python -m backend.mcp_server.reliability get_file_handle_use
@@ -117,7 +117,7 @@ These read-only policy indicators read fixed configuration settings and report o
 
 These read-only local tools count system file handles, OOM kills, the presence of a systemd time-sync marker, suspend outcomes and ALSA PCM endpoints. They return aggregate indicators without raw identities or audio recording/playback. A synchronization marker does not establish current clock accuracy; PCM endpoints do not establish working audio. See [reliability guide](docs/reliability.md).
 
-## Five memory accounting checks (batch 7 of 11)
+## Five memory accounting checks (batch 7 of 12)
 
 ```bash
 .venv/bin/python -m backend.mcp_server.memory get_memory_commit
@@ -129,7 +129,7 @@ These read-only local tools count system file handles, OOM kills, the presence o
 
 These read-only checks report memory commitment, cumulative swap traffic, slab use, the default HugeTLB pool, and pending writeback using fixed procfs counters. They cannot establish a memory leak or diagnose root cause. See [memory accounting guide](docs/memory.md).
 
-## Five CPU scheduling checks (batch 8 of 11)
+## Five CPU scheduling checks (batch 8 of 12)
 
 ```bash
 .venv/bin/python -m backend.mcp_server.scheduling get_task_churn
@@ -141,7 +141,7 @@ These read-only checks report memory commitment, cumulative swap traffic, slab u
 
 These fixed-source read-only checks report cumulative task churn, CPU steal ticks, scheduler queue delay and timeslices, global real-time scheduling budget, and the configured round-robin slice. A cumulative total is not a live rate or proof of a root cause. See [scheduling guide](docs/scheduling.md).
 
-## Five cgroup v2 limits checks (batch 9 of 11)
+## Five cgroup v2 limits checks (batch 9 of 12)
 
 ```bash
 .venv/bin/python -m backend.mcp_server.cgroup get_cgroup_cpu_quota
@@ -153,7 +153,7 @@ These fixed-source read-only checks report cumulative task churn, CPU steal tick
 
 These aggregate checks read the visible cgroup v2 mount root, which can differ from the caller's actual group. They cannot account for ancestor restrictions or establish actual throttling. See [cgroup guide](docs/cgroup.md).
 
-## Five passive network queue checks (batch 10 of 11)
+## Five passive network queue checks (batch 10 of 12)
 
 ```bash
 .venv/bin/python -m backend.mcp_server.queues get_listen_queue
@@ -165,7 +165,7 @@ These aggregate checks read the visible cgroup v2 mount root, which can differ f
 
 These passive counters report local TCP listen events, UDP buffer errors, IPv4 reassembly, TCP memory pressure and softnet backlog events. They do not send network traffic, measure current queue depth, or identify applications. See [queue guide](docs/queues.md).
 
-## Five power policy checks (batch 11 of 11)
+## Five power policy checks (batch 11 of 12)
 
 ```bash
 .venv/bin/python -m backend.mcp_server.power get_suspend_mode
@@ -177,7 +177,19 @@ These passive counters report local TCP listen events, UDP buffer errors, IPv4 r
 
 These checks read configured power policies and idle selection, not actual power draw or successful suspend/hibernate behavior. They never modify power state. See [power guide](docs/power.md).
 
-**Fifty-five new diagnostic checks are included across eleven modules.** They are local CLI commands in this minimal archive; the full development system-agent registry includes them separately. The two read-only MCP snapshot tools are unchanged.
+## Five filesystem accounting checks (batch 12 of 12)
+
+```bash
+.venv/bin/python -m backend.mcp_server.fs_accounting get_dentry_cache
+.venv/bin/python -m backend.mcp_server.fs_accounting get_aio_capacity
+.venv/bin/python -m backend.mcp_server.fs_accounting get_inotify_limits
+.venv/bin/python -m backend.mcp_server.fs_accounting get_quota_cache
+.venv/bin/python -m backend.mcp_server.fs_accounting get_file_refaults
+```
+
+These aggregate read-only indicators summarize directory cache, AIO reservations, inotify limits, quota cache and file-backed refault counters. They do not scan files, read actual user quotas or measure device health. See [filesystem accounting guide](docs/fs_accounting.md).
+
+**Sixty new diagnostic checks are included across twelve modules.** They are local CLI commands in this minimal archive; the full development system-agent registry includes them separately. The two read-only MCP snapshot tools are unchanged.
 
 ## Optional MCP setup
 
@@ -195,7 +207,7 @@ The two aggregate tools are unchanged. A configured client may forward readings 
 
 ## Candidate verification
 
-This preview builds on the reviewed alpha.14 candidate (`91ef5c620c6c428cdcc2e80f1a4eb6e75561abd9`) and adds five power policy diagnostics from [PR #27](https://github.com/satyam-more/SysPilot/pull/27) (`87996831e7cdbe36b13c9a51d524ef53ef15f1de`). Independent QA added 61 fixture cases; 1274 fixture-only regression tests and 1145 targeted cases passed. The [white-box QA report](https://github.com/satyam-more/SysPilot/blob/c7201ce9e44b68797f9f473f38ca4a4cb1c0f1b1/docs/diagnostic-qa.md) measures 100% executable-line and 95.83% conditional-bytecode branch-outcome coverage for power policies; all eleven modules exceeded 80% in both. No live hardware, power changes, provider, standalone MCP or full app validation; full development agent excluded from this minimal archive.
+This preview builds on the reviewed alpha.15 candidate (`e68cde3876e530a12e1ee0c1483ef5271d3956d4`) and adds five filesystem accounting diagnostics from [PR #29](https://github.com/satyam-more/SysPilot/pull/29) (`63418fe932e5ed89e7a3c4cce80682c1e89017a0`). Independent QA added 60 fixture cases; 1387 fixture-only regression tests and 1258 targeted cases passed. The [white-box QA report](https://github.com/satyam-more/SysPilot/blob/6fcc92c6412f75ab3ba63603901933700f053d6c/docs/diagnostic-qa.md) measures 100% executable-line and 93.75% conditional-bytecode branch-outcome coverage for filesystem accounting; all twelve modules exceeded 80% in both. No live hardware, user file scans, provider, standalone MCP or full app validation; full development agent excluded from this minimal archive.
 
 ## Team and license
 
