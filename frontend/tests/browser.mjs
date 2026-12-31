@@ -98,3 +98,87 @@ test("long conversations respect the server's history and message limits", async
   assert.equal(asks[7].history[0].content, "Question 2");
   assert(asks.every((q) => q.history.every((t) => t.content.length <= 4000)));
 });
+
+function sample(cpu) {
+  return {
+    cpu: { percent: cpu, cores: 8 },
+    memory: { percent: 50, available_mb: 4096 },
+    disk: { percent: 60, free_gb: 120 },
+    uptime_hours: 1234.5,
+    disks: [{ mount: "/private/fixture" }],
+  };
+}
+
+test("report contains only allowed percentages and clear forgets all readings", async () => {
+  let cpu = 12;
+  await page.route("**/api/sys/health", (r) => r.fulfill({ json: sample(cpu++) }));
+  await button("Check this computer").click();
+  await button("Refresh").click();
+  await page.getByText("Last 2 readings", { exact: false }).waitFor();
+  assert.equal(await page.locator(".usage-trend").count(), 3);
+  await page.getByText("Preview report").click();
+  const text = await page.getByLabel("Health report").inputValue();
+  assert.equal(text, [
+    "SysPilot | Local health summary",
+    "2 readings, oldest to newest", "",
+    "CPU usage (latest): 13%", "  Samples (%): 12, 13",
+    "Memory usage (latest): 50%", "  Samples (%): 50, 50",
+    "Root disk usage (latest): 60%", "  Samples (%): 60, 60",
+  ].join("\n"));
+  const file = page.getByRole("link", { name: "Save as text" });
+  assert.equal(await file.getAttribute("href"), "data:text/plain;charset=utf-8," + encodeURIComponent(text));
+  await button("Clear readings").click();
+  await button("Check this computer").waitFor();
+  assert.equal(await page.locator(".usage-meter, .snapshot-report").count(), 0);
+  assert.deepEqual(asks, []);
+});
+
+test("invalid samples leave the latest reading intact and allow a manual retry", async () => {
+  const series = [95, 120, 20];
+  await page.route("**/api/sys/health", (r) => r.fulfill({ json: sample(series.shift()) }));
+  await button("Check this computer").click();
+  await page.getByText(/CPU use is high/).waitFor();
+  await button("Refresh").click();
+  await button("Try again").waitFor();
+  await page.getByText(/Last successful check/).waitFor();
+  assert.equal(await page.locator(".usage-meter strong").first().textContent(), "95%");
+  await button("Try again").click();
+  await page.getByText("Range 20–95%").waitFor();
+  assert.equal(await page.locator(".snapshot-tips").count(), 0);
+});
+
+test("one-minute watch starts fresh, stops automatically and never invokes chat", async () => {
+  await page.clock.install({ time: new Date("2026-01-01T10:00:00Z") });
+  await page.reload();
+  await page.clock.pauseAt(new Date("2026-01-01T10:01:00Z"));
+  let count = 0;
+  await page.route("**/api/sys/health", (r) => r.fulfill({ json: sample(++count === 1 ? 10 : 90) }));
+  await button("Check this computer").click();
+  await button("Watch 1 min").click();
+  await page.getByText(/CPU use is high/).waitFor();
+  for (let i = 2; i <= 12; i++) {
+    await page.clock.runFor(5000);
+    await page.getByText("Last " + i + " readings", { exact: false }).waitFor();
+  }
+  await page.getByText(/CPU use was high for three checks/).waitFor();
+  await page.clock.runFor(5000);
+  await page.getByText("One-minute watch complete.").waitFor();
+  await page.clock.runFor(15000);
+  assert.equal(count, 13);
+  assert.deepEqual(asks, []);
+});
+
+test("a hidden window stops the watch and keeps its last result", async () => {
+  let count = 0;
+  await page.route("**/api/sys/health", (r) => r.fulfill({ json: sample(++count) }));
+  await button("Check this computer").click();
+  await button("Watch 1 min").click();
+  await page.locator(".usage-meter strong").filter({ hasText: /^2%$/ }).waitFor();
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await page.getByText(/Watch stopped while the window was hidden/).waitFor();
+  await button("Refresh").waitFor();
+  assert.equal(await page.locator(".usage-meter strong").first().textContent(), "2%");
+});
