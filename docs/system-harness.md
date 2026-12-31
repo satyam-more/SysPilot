@@ -6,16 +6,16 @@ The authenticated browser route `POST /api/sys/ask` uses a model as a diagnostic
 
 The system-agent registry has 100 diagnostics and three proposal/guide entries. Chat offers 99 diagnostics. It excludes the recursive large-file scan and all three proposal/guide entries. This is a restriction on chat dispatch. Other interfaces, including full HTTP MCP, have separate boundaries. Do not release full HTTP actions until the independent approval gate is fixed and verified.
 
-Use **Check this computer** without a configured model. Select offline mode to use local Ollama. Selecting a hosted provider requires its configuration and can incur charges. A saved key by itself does not override an offline choice. The existing configuration writer stores the mode in the legacy persistent column. A missing hosted key at startup leaves system questions unconfigured.
+Use **Check this computer** without a configured model. Saving credentials activates API mode without a provider request. **Test Connection** explicitly requests the model list. The HTTP deadline is 10 seconds for that check and 30 seconds for generation. A timeout cannot prove the provider did not process or bill the request. Select offline mode to use local Ollama. Selecting a hosted provider requires its configuration and can incur charges. A saved key by itself does not override an offline choice. The existing configuration writer stores the mode in the legacy persistent column. A missing hosted key at startup leaves system questions unconfigured.
 
 The selected model receives the question, up to six recent turns filtered to user messages, tool descriptions or names, its own normalized requests and a flag indicating whether displayable measurements were available. Previous assistant answers and raw measurements are withheld. Earlier user questions can still contain sensitive data. A configuration change stops subsequent turns. It cannot recall a request already sent. Command interpretation uses only the exit code locally.
 
 ## Bounds and limitations
 
 - Up to five model requests of 512 requested output tokens each, four diagnostic reads, one tool per turn. Serialized message and schema budgets are 65,000 characters per turn and 300,000 total. These are separate from provider-specific input token accounting.
-- The harness checks decoded responses against a 16,384-character serialized limit. HTTP response buffering occurs before that check. The local report shows up to 24 rows per read. Paths, raw logs, process IDs and command arguments are withheld.
+- The harness checks decoded responses against a 16,384-character serialized limit. Both adapters first limit streamed response bodies to 256 KiB and reject compression. The local report shows up to 24 rows per read. Paths, raw logs, process IDs and command arguments are withheld.
 - Each generation waits up to 30 seconds, each read eight seconds, and the request 90 seconds. These are cooperative deadlines. Already running worker threads can outlast cancellation. Legacy collectors need independent resource review. The model may choose an irrelevant diagnostic. No result establishes malware status.
-- The hosted system planner disables adapter retries. The separate memory workflow retains its own retry settings. Local generation ignores proxy environment settings. Ollama may use standalone JSON calls. Native calls must be singular, with a unique ID for hosted responses.
+- Both adapters make one request per exchange. Generation and connection checks ignore proxy environment settings. Ollama may use standalone JSON calls. Native calls must be singular, with a unique ID for hosted responses.
 - No live devices, providers or action execution were used to validate this change. Run the synthetic suite with `python -m pytest -o addopts= -q tests/unit/test_system_harness.py`. Use a fixture-only environment for broader integration testing.
 
 
@@ -45,3 +45,9 @@ These tests exercise synthetic results and mocked command transports. They do no
 An independent checkout of the exact tested source tree passed 2,067 guarded fixture-only tests, including 14 independently designed system-harness regression cases. The targeted white-box suite passed 434 tests: system planner 100% executable lines and 94.92% conditional outcomes; legacy renderer 100% and 90.71%; fixed reader 100% and 81.43%; changed legacy collector functions 100% and 93.18%; system report 100% and 92.73%; registry 99.58% and 90.28%. The measured provider-selection/generation and ask-route functions also exceeded 80% on both metrics.
 
 Reproduce the targeted coverage with Python 3.12 and the development test dependencies using an isolated fixture home: `HOME="$(mktemp -d)" XDG_CONFIG_HOME="$(mktemp -d)" python scripts/check_system_harness_coverage.py`. Coverage counts conditional bytecode outcomes, not full path or exception-edge coverage. Real diagnostic reads, subprocess creation and network connections are blocked in this run. No live hardware, provider, frontend build or full HTTP action execution is verified. This is development code, not a full application release.
+
+### Concurrent settings changes
+
+Within one backend process, a settings update invalidates existing selections before touching credentials. Readers may receive an unavailable result during a change. The new selection becomes usable only after the write succeeds. A failed update leaves the process unconfigured. Each successful selection receives a fresh revision, including after reload.
+
+The adapter checks its revision during key lookup, before HTTP dispatch and before accepting the response. A request already dispatched may still be processed or billed. This does not coordinate separate backend processes, roll back keyring changes after a database failure or detect changes made directly in the operating system keyring.

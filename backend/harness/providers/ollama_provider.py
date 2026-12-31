@@ -1,74 +1,44 @@
-"""
-Offline model provider — Ollama.
-
-Uses the local Ollama API at http://localhost:11434.
-No API key required. No outbound network calls beyond localhost.
-"""
-
-import logging
-from typing import Literal
+"""Offline model provider. Only the fixed local Ollama service is supported."""
+from contextlib import nullcontext
 
 import httpx
 
+from backend.harness.providers import transport
 from backend.harness.providers.base import ModelProvider, ProviderStatus
-
-logger = logging.getLogger(__name__)
 
 _OLLAMA_BASE_URL = "http://localhost:11434"
 _DEFAULT_MODEL = "qwen2.5:3b"
 
 
 class OllamaProvider(ModelProvider):
-    def __init__(self, model: str = _DEFAULT_MODEL):
+    def __init__(self, model=_DEFAULT_MODEL, *, guard=nullcontext):
         self._model = model
+        self._guard = guard
 
-    async def generate(
-        self,
-        messages: list[dict],
-        tools: list[dict] | None = None,
-        max_tokens: int = 1024,
-    ) -> dict:
-        payload = {
-            "model": self._model,
-            "messages": messages,
-            "stream": False,
-            "options": {"num_predict": max_tokens},
-        }
-        async with httpx.AsyncClient(
-            base_url=_OLLAMA_BASE_URL,
-            timeout=httpx.Timeout(60.0),
-            trust_env=False,
-        ) as client:
-            response = await client.post("/api/chat", json=payload)
-            response.raise_for_status()
-            return response.json()
+    def _endpoint(self):
+        if _OLLAMA_BASE_URL != "http://localhost:11434" or self._model != _DEFAULT_MODEL:
+            raise ValueError("Invalid local model or endpoint")
+        return _OLLAMA_BASE_URL
 
-    async def health_check(self) -> ProviderStatus:
+    async def generate(self, messages, tools=None, max_tokens=1024):
+        transport.validate_budget(max_tokens)
+        payload = {"model": self._model, "messages": messages, "stream": False,
+                   "options": {"num_predict": max_tokens}}
+        result = await transport.request(self._endpoint(), "/api/chat", payload=payload, guard=self._guard)
+        return transport.generation(result, hosted=False)
+
+    async def health_check(self):
+        status = ProviderStatus("offline", "", False, error="Local model unavailable")
         try:
-            async with httpx.AsyncClient(
-                base_url=_OLLAMA_BASE_URL,
-                timeout=httpx.Timeout(10.0),
-            ) as client:
-                resp = await client.get("/api/tags")
-                resp.raise_for_status()
-                models = resp.json().get("models", [])
-                model_names = [m.get("name", "") for m in models]
-                connected = self._model in model_names or any(
-                    m.startswith(self._model) for m in model_names
-                )
-                return ProviderStatus(
-                    mode="offline",
-                    model=self._model,
-                    connected=connected,
-                    error=None if connected else f"Model {self._model} not found. Run: ollama pull {self._model}",
-                )
-        except (httpx.ConnectError, httpx.TimeoutException) as exc:
-            return ProviderStatus(
-                mode="offline",
-                model=self._model,
-                connected=False,
-                error="Ollama is not running. Start it with: ollama serve",
-            )
+            url = self._endpoint()
+            status.model = self._model
+            models = (await transport.request(url, "/api/tags", guard=self._guard)).get("models")
+            if type(models) is list and any(type(m) is dict and m.get("name") == self._model for m in models):
+                status.connected = True
+                status.error = None
+        except Exception:
+            pass
+        return status
 
-    def get_active_model(self) -> str:
+    def get_active_model(self):
         return self._model

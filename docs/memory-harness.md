@@ -5,8 +5,8 @@ The browser sends activity questions to `POST /api/ask`. This route checks the b
 - Six model turns allow at most five reads. A second premature answer fails. Empty evidence gets a fixed no-match reply. Nonempty evidence does not guarantee an accurate answer.
 - Each turn accepts one native function call or standalone JSON (optionally fenced). Only list_events, search_events and get_event are available. A detail lookup requires an ID already returned to this request. Tool results are untrusted. A model can still choose an irrelevant search or repeat misleading text.
 - Each result forwards at most 64,000 characters of serialized rows before envelope overhead. The trace records tool names and counts. Failures return generic messages.
-- The loop waits up to 120 seconds overall, 60 per generation and five per database read. These are cooperative asyncio deadlines. Cancelling the wait cannot forcibly terminate an already running database thread or retract transmitted data. Privacy checks occur around generation and reads, not inside adapter retries.
-- Only a connection failure or connection timeout gets one additional generation attempt per turn at loop level. Provider adapters may retry internally. No tool execution is retried by the loop.
+- The loop waits up to 120 seconds overall, 60 per generation and five per database read. These are cooperative asyncio deadlines. Cancelling the wait cannot forcibly terminate an already running database thread or retract transmitted data. Privacy checks occur around generation and reads. HTTP exchanges have a separate 30-second generation deadline.
+- The built-in adapters return typed failures without retrying or switching providers. The loop permits one extra attempt only for a raw HTTPX connection failure from an alternate adapter. No tool execution is retried.
 
 ## Offline checks
 

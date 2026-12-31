@@ -1,6 +1,6 @@
 import sys,os,dis,types,collections,pathlib,json
 root=pathlib.Path(__file__).resolve().parents[1];os.chdir(root)
-sys.path.insert(0,str(root));focus={"mcp_server/sysagent":None,"mcp_server/legacy_report":None,"mcp_server/checked_read":None,"mcp_server/diagnostics":{"get_battery","get_connectivity","get_network","get_package_updates","get_kernel_errors","get_temperatures_detail"},"mcp_server/system_report":None,"mcp_server/agent_tools":None,"harness/providers/provider_registry":{"_load_config","selection_revision","_persist","get_active_provider","set_mode","set_api_config"},"harness/providers/api_provider":{"__init__","generate"},"harness/providers/ollama_provider":{"generate"},"api/routes/sysagent":{"ask"}}
+sys.path.insert(0,str(root));focus={"mcp_server/sysagent":None,"mcp_server/legacy_report":None,"mcp_server/checked_read":None,"mcp_server/diagnostics":{"get_battery","get_connectivity","get_network","get_package_updates","get_kernel_errors","get_temperatures_detail"},"mcp_server/system_report":None,"mcp_server/agent_tools":None,"harness/providers/provider_registry":None,"harness/providers/api_provider":None,"harness/providers/ollama_provider":None,"harness/providers/transport":None,"api/routes/model_settings":None,"api/routes/sysagent":{"ask"}}
 target={str(root/'backend'/f'{n}.py'):n for n in focus}
 # Block all real collectors and external operations during test execution.
 def guard(event,args):
@@ -18,8 +18,8 @@ os.environ['PYTEST_DISABLE_PLUGIN_AUTOLOAD']='1'
 from unittest.mock import Mock
 os.statvfs=Mock(side_effect=AssertionError('real statvfs blocked'))
 import pytest
-# Run only the synthetic memory harness and independent route tests.
-res=pytest.main(['tests/unit/test_system_report.py','tests/unit/test_legacy_report.py','-o','addopts=','-q','-p','pytest_asyncio.plugin','tests/unit/test_system_harness.py','tests/unit/test_system_harness_independent.py'])
+# Run fixture-only system and provider boundary suites.
+res=pytest.main(['tests/unit/test_provider_boundary.py','tests/unit/test_system_report.py','tests/unit/test_legacy_report.py','-o','addopts=','-q','-p','pytest_asyncio.plugin','tests/unit/test_system_harness.py','tests/unit/test_system_harness_independent.py'])
 mon.set_events(t,0);mon.free_tool_id(t)
 def flatten(c):
  yield c

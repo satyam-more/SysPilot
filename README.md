@@ -107,14 +107,14 @@ install -m 0644 SysPilot.desktop "$HOME/.local/share/applications/"
 
 ## Ask about a problem
 
-For a question like **“What's slowing down my computer?”**, open **Settings**, select Groq or OpenAI, choose a model and enter your own key. Saving a key sends a connection test. Provider fees may apply.
+For a question like **“What's slowing down my computer?”**, open **Settings**, select Groq or OpenAI, choose a model and enter your own key. Saving activates API mode. Select **Test Connection** to check whether the provider lists your model. Provider fees may apply.
 
 ![SysPilot Settings showing the provider and model selectors and an empty API key field](docs/images/provider-settings.png)
 
-The assistant can use diagnostic tools to inspect processes, memory, storage, networking and available sensors. Some readings depend on the hardware and installed Linux utilities. A local Ollama instance can act as a best-effort fallback when a configured provider is unreachable.
+The assistant can use diagnostic tools to inspect processes, memory, storage, networking and available sensors. Some readings depend on the hardware and installed Linux utilities. The backend also supports explicitly selected offline mode with local Ollama and `qwen2.5:3b`. A failed request never switches providers.
 
-- **Data sent to a model** can include your question, recent conversation, diagnostic results and command output. The snapshot button works independently of chat.
-- **Proposed changes** appear in chat for review. Read the command or file change and decline anything you don't understand. The model can make mistakes.
+- **System chat** sends your question, recent user messages, tool definitions and measurement availability to the selected model. Results are formatted locally. The separate memory assistant can send permitted activity excerpts. The snapshot button works independently of chat.
+- **System chat is read-only.** The separate full HTTP action-confirmation boundary still needs independent verification.
 - **Local storage** includes conversation history in browser storage and configuration, a SQLite database and a shell token under `~/.config/syspilot/`. Keys use the OS keyring when available and can fall back to process memory. See [Security](SECURITY.md) before sharing logs or connecting other software.
 
 ## Connect an MCP client
