@@ -1,6 +1,6 @@
 # Independent diagnostic quality gate
 
-Run `python scripts/check_diagnostic_coverage.py` from a Python 3.12 development environment with the repository's test dependencies. This runs the eleven read-only diagnostic modules and independent network, storage, policy, reliability, memory, scheduling, cgroup, queue and power cases with guarded external operations and mocked collectors. It fails below 80% measured executable-line or conditional-bytecode branch-outcome coverage for any diagnostic module. The branch metric counts both outcomes of conditional jumps and `FOR_ITER` instructions using Python's `sys.monitoring`; it is not a coverage.py report and does not guarantee every exception path or runtime behavior was exercised.
+Run `python scripts/check_diagnostic_coverage.py` from a Python 3.12 development environment with the repository's test dependencies. This runs the twelve read-only diagnostic modules and independent network, storage, policy, reliability, memory, scheduling, cgroup, queue, power and filesystem accounting cases with guarded external operations and mocked collectors. It fails below 80% measured executable-line or conditional-bytecode branch-outcome coverage for any diagnostic module. The branch metric counts both outcomes of conditional jumps and `FOR_ITER` instructions using Python's `sys.monitoring`; it is not a coverage.py report and does not guarantee every exception path or runtime behavior was exercised.
 
 | Module | Executable lines | Conditional branch outcomes |
 |---|---:|---:|
@@ -15,6 +15,7 @@ Run `python scripts/check_diagnostic_coverage.py` from a Python 3.12 development
 | Cgroup v2 limits | 94/94 (100.00%) | 54/56 (96.43%) |
 | Passive network queues | 89/89 (100.00%) | 44/46 (95.65%) |
 | Power policies | 81/81 (100.00%) | 46/48 (95.83%) |
+| Filesystem accounting | 75/75 (100.00%) | 30/32 (93.75%) |
 
 562 targeted mocked tests passed, including 57 independent network, 62 independent storage, 80 independent policy, and 64 independent reliability QA cases; 691 mocked full-suite tests passed. Earlier batches also passed 95 independent performance and 90 independent hardware assertions. Source review and output-redaction checks were performed. These measurements apply to the six new diagnostic modules at PR #16's reviewed head `87de887ca479e42db9a2debad5fd829f479c4b2d`, not the entire repository. Real hardware, live network/provider calls, standalone MCP transport and production integration remain unverified.
 
@@ -37,3 +38,7 @@ At reviewed head `6706bf98c1cbabeaaebae3aefd55bdc91ed1d4b4`, 60 independent fixt
 ## Batch 11 QA
 
 At reviewed head `87996831e7cdbe36b13c9a51d524ef53ef15f1de`, 61 independent fixture cases checked all five power policy indicators, including exact fixed reads/flags/byte bounds, allowlisted modes, signed integer boundaries, privacy and malformed/duplicate selections, permission/timeout failures and rejected inputs. 1145 targeted guarded tests and 1274 full fixture-only regression tests passed (one dependency warning); all eleven modules exceed 80% for both measures. No live hardware or settings inspected or modified, provider or full app validation.
+
+## Batch 12 QA
+
+At reviewed head `63418fe932e5ed89e7a3c4cce80682c1e89017a0`, 60 independent fixture cases checked five filesystem accounting tools, including fixed paths, byte bounds/flags and output fields, uint64 limits, invalid/missing or duplicate fields, permission and timeout failure, privacy and input rejection. 1258 targeted guarded tests and 1387 full fixture-only regression tests passed (one dependency warning). All twelve modules exceed 80% for both metrics. No user file scanning, live hardware, provider or full app validation.
