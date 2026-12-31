@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tarfile
 
-ROOT = "SysPilot-local-0.1.0-alpha.9"
+ROOT = "SysPilot-local-0.1.0-alpha.10"
 MODULES = """
 __init__ diagnostic_tools diagnostics cpu_mitigation checked_read legacy_report
 system_report performance hardware network storage policy reliability memory
@@ -16,6 +16,7 @@ scheduling cgroup queues power fs_accounting recovery
 FILES = sorted(["docs/local-diagnostics.md", "LICENSE", "requirements-local.txt",
                 "docs/process-preview.md", "docs/save-report.md",
                 "scripts/process_preview.py", "scripts/save_report.py",
+                "scripts/managed_sampler.py", "docs/managed-sampler.md",
                 "backend/__init__.py", "backend/local_diagnostics.py",
                 *(f"backend/mcp_server/{name}.py" for name in MODULES)])
 

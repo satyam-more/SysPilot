@@ -1,6 +1,6 @@
-# SysPilot local diagnostics · v0.1.0-alpha.9
+# SysPilot local diagnostics · v0.1.0-alpha.10
 
-This Linux package keeps the 100 read-only diagnostics from alpha.8. Two optional terminal scripts run separately. Only the confirmed load export can save a report. Neither script is registered as a diagnostic or available to an AI. No GUI, model, API key, tracking, HTTP or MCP server, shell executor or system repair is included.
+This Linux package keeps the 100 read-only diagnostics from alpha.8. Three optional terminal scripts run separately. Only the confirmed load export can save a report. These scripts are outside the diagnostic registry and unavailable to AI. No GUI, model, API key, tracking, HTTP or MCP server, shell executor or system repair is included.
 
 ## Verify and extract
 
@@ -8,9 +8,9 @@ Use a new empty directory containing only the trusted release archive and its co
 
 ```sh
 head -n 1 SHA256SUMS | sha256sum --check --strict - &&
-tar -xzf SysPilot-local-0.1.0-alpha.9.tar.gz &&
+tar -xzf SysPilot-local-0.1.0-alpha.10.tar.gz &&
 sha256sum --check --strict SHA256SUMS &&
-cd SysPilot-local-0.1.0-alpha.9
+cd SysPilot-local-0.1.0-alpha.10
 ```
 
 Stop if any check fails.
@@ -46,10 +46,25 @@ python3.12 -ISB scripts/process_preview.py --preview-stop 731
 For [load export](save-report.md), choose an existing owner-only directory (0700) on a trusted local filesystem. Its ancestors must have trusted ownership and no group or other write access. From that directory use the actual absolute path of the extracted script.
 
 ```sh
-python3.12 -ISB /path/to/SysPilot-local-0.1.0-alpha.9/scripts/save_report.py --save-load-here
+python3.12 -ISB /path/to/SysPilot-local-0.1.0-alpha.10/scripts/save_report.py --save-load-here
 ```
 
 Check the displayed destination and exact bytes. Type CANCEL to decline or the fresh SAVE phrase within 30 seconds to create one 0600 load.txt inside a new 0700 directory. This saves only aggregate load and CPU affinity count. Linux O_TMPFILE, procfs linking and directory sync must work. On uncertain completion, inspect the destination before retrying. Saved reports persist independently of the installation.
+
+### New in alpha.10 · Manage a short load sample
+
+From the extracted directory, start a [managed sampler](managed-sampler.md).
+
+```sh
+python3.12 -ISB scripts/managed_sampler.py --sample-load
+```
+
+The child samples one-minute system load once per second for up to 20 readings.
+Type the displayed STOP phrase within 15 seconds to finish early. Denying,
+cancelling or letting the prompt expire leaves the sampler to finish normally.
+Only this run’s child can accept the private stop request. It requires Linux
+pidfd support and a foreground terminal. No other PID or program can be supplied.
+If the final status is unverified, do not assume the sampler stopped.
 
 ## Diagnostic options
 
