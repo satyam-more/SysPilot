@@ -81,6 +81,15 @@ def get_ipv4_reassembly():
     })
 
 
+@_tool
+def get_tcp_memory_pressure():
+    """Cumulative TCP memory pressure and receive queue drops from the local kernel."""
+    return _table("/proc/net/netstat", "TcpExt:", {
+        "TCPMemoryPressures": "memory_pressure_events",
+        "TCPRcvQDrop": "receive_queue_drops",
+    })
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

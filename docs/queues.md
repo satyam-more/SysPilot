@@ -22,3 +22,5 @@ applications or prove a specific cause. No addresses or names are emitted.
   These are socket buffer errors. They do not count interface faults or cover IPv6.
 - `get_ipv4_reassembly` (/proc/net/snmp) returns `fragments_received`, `datagrams_reassembled`, `reassembly_failures`.
   Fragments and datagrams have different units. A ratio of failures to fragments is not a packet loss rate.
+- `get_tcp_memory_pressure` (/proc/net/netstat) returns `memory_pressure_events`, `receive_queue_drops`.
+  A pressure event is not a duration. Queue drops need not coincide with pressure events.

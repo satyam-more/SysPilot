@@ -26,6 +26,10 @@ CASES = {
         {"/proc/net/snmp": b"Ip: ReasmOKs ReasmFails PRIVATE ReasmReqds\nIp: 17 2 998 42\n"},
         dict(fragments_received=42, datagrams_reassembled=17, reassembly_failures=2),
     ),
+    "get_tcp_memory_pressure": (
+        {"/proc/net/netstat": b"TcpExt: TCPRcvQDrop PRIVATE TCPMemoryPressures\nTcpExt: 17 998 2\n"},
+        dict(memory_pressure_events=2, receive_queue_drops=17),
+    ),
 }
 
 
