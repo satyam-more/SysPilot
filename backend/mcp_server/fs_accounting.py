@@ -76,6 +76,23 @@ def get_quota_cache():
     }
 
 
+@_tool
+def get_file_refaults():
+    """Report file-backed workingset refault and activation counters."""
+    keys = {"workingset_refault_file": "file_refaults", "workingset_activate_file": "file_activations"}
+    result = {}
+    for line in _read("/proc/vmstat", 65536).splitlines():
+        fields = line.split()
+        if fields and fields[0] in keys:
+            key, value = fields
+            if keys[key] in result:
+                raise ValueError
+            result[keys[key]] = _count(value)
+    if len(result) != len(keys):
+        raise OSError
+    return result
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

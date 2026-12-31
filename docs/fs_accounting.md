@@ -26,3 +26,7 @@ changes. Kernel response times are unbounded.
 - `get_quota_cache` reads fs/quota counters for `allocated_records` and
   `free_records`. These are kernel quota cache objects. They cannot show
   remaining user space or whether quotas are enforced on any filesystem.
+- `get_file_refaults` reads vmstat (64 KiB) for cumulative `file_refaults`
+  and `file_activations` of previously evicted file-backed pages. Compare
+  samples within a boot. Older combined counters return unavailable.
+  These counts alone cannot establish a performance problem.

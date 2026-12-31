@@ -30,6 +30,10 @@ CASES = {
         {"/proc/sys/fs/quota/allocated_dquots": b"9", "/proc/sys/fs/quota/free_dquots": b"0"},
         dict(allocated_records=9, free_records=0),
     ),
+    "get_file_refaults": (
+        {"/proc/vmstat": b"\nPRIVATE 100\nworkingset_activate_file 3\nworkingset_refault_file 14\n"},
+        dict(file_refaults=14, file_activations=3),
+    ),
 }
 
 
@@ -129,3 +133,17 @@ def test_bad_queue(source, last):
 def test_quota_denied(source):
     source.side_effect = [io.BytesIO(b"7"), PermissionError("PRIVATE")]
     assert fs_accounting.get_quota_cache() == {"status": "permission_denied"}
+
+
+@pytest.mark.parametrize("data", [
+    b"workingset_activate_file 2\nworkingset_activate_file 3",
+    b"workingset_refault_file PRIVATE", b"workingset_refault_file 1 2",
+])
+def test_bad_refault(source, data):
+    source.return_value = io.BytesIO(data)
+    assert fs_accounting.get_file_refaults() == {"status": "invalid_or_oversized"}
+
+
+def test_old_kernel(source):
+    source.return_value = io.BytesIO(b"workingset_refault 1\nworkingset_activate 2")
+    assert fs_accounting.get_file_refaults() == {"status": "unavailable"}
