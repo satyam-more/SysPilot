@@ -84,3 +84,14 @@
   .cgpt-layout .chat { padding-inline: 10px; }
   .cgpt-layout .composer textarea { font-size: 14px; }
 }
+
+.local-checks { margin-top: 18px; border-top: 1px solid #36504f; padding-top: 16px; overflow-wrap: anywhere; }
+.local-checks h3 { font-size: 16px; margin: 0; }
+.local-checks p, .local-checks label { font-size: 14px; line-height: 1.5; color: #c3cddb; }
+.local-checks > div:first-of-type { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.local-checks button { min-height: 44px; white-space: normal; color: #9bf2dc; background: #183639; border: 1px solid #42756c; border-radius: 10px; padding: 8px 12px; }
+.local-checks :focus-visible { outline: 2px solid #84f1d5; outline-offset: 2px; }
+.local-checks [role=status]:not(:empty) { margin-top: 12px; background: #101921; border-radius: 12px; padding: 14px; }
+.local-checks ol { padding-left: 24px; line-height: 1.7; }
+.local-checks summary { margin-top: 12px; padding: 10px 0; cursor: pointer; color: #9bf2dc; }
+@media (max-width: 480px) { .local-checks button { width: 100%; } }
