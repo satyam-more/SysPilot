@@ -1,19 +1,19 @@
 # SysPilot
 
-**[Download the Linux CLI · v0.1.0-alpha.9](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.9).** If the release assets are not yet available, use the [alpha.8 CLI](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.8) and its [versioned installation instructions](https://github.com/satyam-more/SysPilot/blob/v0.1.0-alpha.8/docs/local-diagnostics.md).
+**[Download the Linux CLI · v0.1.0-alpha.10](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.10).** If the release assets are not yet available, use the [alpha.9 CLI](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.9) and its [versioned installation instructions](https://github.com/satyam-more/SysPilot/blob/v0.1.0-alpha.9/docs/local-diagnostics.md).
 
 Run any of **100 read-only diagnostics** locally, one at a time. No AI model, API key or server is required. For example, you can rank processes by RAM use or check how much time tasks spend waiting for CPU.
 
 [Try the simulated web demo](https://syspilot-demo.pages.dev). It shows synthetic readings, recorded alpha.3 examples and scripted explanations. It has no access to your device and makes no live AI requests.
 
-## Install alpha.9
+## Install alpha.10
 
-Download `SysPilot-local-0.1.0-alpha.9.tar.gz` from the [alpha.9 release assets](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.9) into a new empty directory. Use Linux with Python 3.12 and venv. Run this block there as a regular user. A failed check stops the chain.
+Download `SysPilot-local-0.1.0-alpha.10.tar.gz` from the [alpha.10 release assets](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.10) into a new empty directory. Use Linux with Python 3.12 and venv. Run this block there as a regular user. A failed check stops the chain.
 
 ```bash
-echo 'd47c0585e9b704b9ef6c01c3dc2b5fc78609be3c68dd6ac241316055dece5a20  SysPilot-local-0.1.0-alpha.9.tar.gz' | sha256sum --check --strict - &&
-tar -xzf SysPilot-local-0.1.0-alpha.9.tar.gz &&
-cd SysPilot-local-0.1.0-alpha.9 &&
+echo '7f643fa7b8229b1cb12828ed06492bec43b85d08c83736087675e3963f6f11e9  SysPilot-local-0.1.0-alpha.10.tar.gz' | sha256sum --check --strict - &&
+tar -xzf SysPilot-local-0.1.0-alpha.10.tar.gz &&
+cd SysPilot-local-0.1.0-alpha.10 &&
 python3.12 -m venv .venv &&
 .venv/bin/python -m pip install -r requirements-local.txt &&
 .venv/bin/python -m backend.local_diagnostics list
@@ -29,14 +29,15 @@ The report ranks processes by resident memory in MiB and hides names by default.
 
 See the [CLI options and limits](docs/local-diagnostics.md). Some tools require particular kernel features, devices or local utilities. Unavailable readings do not establish system health. An earlier alpha.8 offline install on one x86-64 Linux environment verified CPU usage and uptime. CPU pressure was unavailable there. Hardware-specific checks and other distributions remain unverified.
 
-### Two optional alpha.9 terminal commands
+### Three optional alpha.10 terminal commands
 
 These run separately from the 100 diagnostics. Neither is an AI action. Use a trusted foreground Linux terminal as an ordinary user.
 
 - **[Preview a process stop](docs/process-preview.md)** from the extracted directory with `python3.12 -ISB scripts/process_preview.py --preview-stop 731`. Replace 731 with your selected PID. This describes risks and never sends a signal. It requires pidfd support and can refuse targets.
-- **[Save a load report](docs/save-report.md)** from an existing private directory you own (0700) with trusted ancestors that forbid group and other writes. Run `python3.12 -ISB /path/to/SysPilot-local-0.1.0-alpha.9/scripts/save_report.py --save-load-here` using the real absolute script path. Review the destination and exact load and CPU affinity summary. Type CANCEL or enter the displayed SAVE phrase within 30 seconds to create a persistent 0600 file in a new 0700 directory. The filesystem must support unnamed temporary files, procfs linking and directory sync. Check the destination if completion is uncertain.
+- **[Save a load report](docs/save-report.md)** from an existing private directory you own (0700) with trusted ancestors that forbid group and other writes. Run `python3.12 -ISB /path/to/SysPilot-local-0.1.0-alpha.10/scripts/save_report.py --save-load-here` using the real absolute script path. Review the destination and exact load and CPU affinity summary. Type CANCEL or enter the displayed SAVE phrase within 30 seconds to create a persistent 0600 file in a new 0700 directory. The filesystem must support unnamed temporary files, procfs linking and directory sync. Check the destination if completion is uncertain.
+- **[Manage a short load sample](docs/managed-sampler.md)** from the extracted directory with `python3.12 -ISB scripts/managed_sampler.py --sample-load`. Linux pidfd support is required. The sampler takes up to 20 readings about one second apart. Enter the displayed STOP phrase within 15 seconds to finish early. Denial, cancellation or timeout lets the sample finish normally. Only this run’s child accepts the request. You cannot supply a PID or another executable.
 
-See [alpha.9 verification and limits](docs/alpha9-qa.md). This package excludes the GUI, hosted chat, MCP and automated repairs.
+See [alpha.10 verification and limits](docs/alpha10-qa.md). The [browser GUI](docs/browser-local-checks.md) remains development-only. The download excludes the GUI, hosted chat, MCP and automated repairs.
 
 **Need MCP?** The separate [alpha.7 snapshot release](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.7) provides the optional [two-tool stdio profile](#connect-an-mcp-client). Alpha.8 contains the local CLI only. Hosted chat belongs to the development app and requires a configured provider, model and API key. Provider charges may apply.
 
@@ -128,7 +129,7 @@ The assistant can use diagnostic tools to inspect processes, memory, storage, ne
 
 ### Read-only snapshot over stdio
 
-Use the [alpha.7 snapshot archive](https://github.com/satyam-more/SysPilot/releases/download/v0.1.0-alpha.7/SysPilot-snapshot-0.1.0-alpha.7.tar.gz) and its [setup instructions](https://github.com/satyam-more/SysPilot/blob/v0.1.0-alpha.7/README.md#optional-mcp-setup), or use the full repository checkout below. Neither alpha.8 nor alpha.9 contains the MCP server. This separate process exposes just `ping` and `get_system_health`. It returns CPU, memory and root disk usage percentages and uptime in hours. It opens no listening port and has no command, approval, file or chat tools.
+Use the [alpha.7 snapshot archive](https://github.com/satyam-more/SysPilot/releases/download/v0.1.0-alpha.7/SysPilot-snapshot-0.1.0-alpha.7.tar.gz) and its [setup instructions](https://github.com/satyam-more/SysPilot/blob/v0.1.0-alpha.7/README.md#optional-mcp-setup), or use the full repository checkout below. The alpha.8, alpha.9 and alpha.10 CLI archives exclude the MCP server. This separate process exposes just `ping` and `get_system_health`. It returns CPU, memory and root disk usage percentages and uptime in hours. It opens no listening port and has no command, approval, file or chat tools.
 
 For the full checkout, after cloning the repository and activating a virtual environment, run the following from the repository root. This path works without Node.js, Qt or the web server.
 
