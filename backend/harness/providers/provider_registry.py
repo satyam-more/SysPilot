@@ -33,17 +33,16 @@ SUPPORTED_PROVIDERS = {
     },
 }
 
+_selection_revision = 0
 _current_mode: Literal["offline", "api"] = "offline"
 _api_config: dict = {"provider": "openai", "model": "gpt-4o-mini", "key_ref": ""}
 
 
 def _load_config() -> None:
-    """
-    Load saved mode and config from DB on startup.
-    If a key_ref is present and the key is still configured in the keystore,
-    default to API mode so the saved OpenAI key is used automatically.
-    """
-    global _current_mode, _api_config
+    """Restore the saved mode. A saved key alone never opts into hosted use."""
+    global _current_mode, _api_config, _selection_revision
+    _current_mode = "offline"
+    _selection_revision = 0
     conn = get_connection()
     row = conn.execute("SELECT * FROM provider_config WHERE id = 1").fetchone()
     if row:
@@ -59,12 +58,19 @@ def _load_config() -> None:
             "model": saved_model or default_model,
             "key_ref": key_ref,
         }
-        # Prefer API mode when a usable key exists; otherwise offline.
-        if key_ref and key_is_configured(provider_name):
+        # _persist stores the selected mode in the legacy persistent column.
+        if (row["persistent"] == 1 and row["provider_name"] in SUPPORTED_PROVIDERS
+                and key_ref and key_is_configured(provider_name)):
+            _selection_revision = 1
             _current_mode = "api"
-        else:
-            _current_mode = "offline"
+        elif row["persistent"] == 0:
+            _selection_revision = 1
     logger.info("Provider registry loaded: mode=%s", _current_mode)
+
+
+def selection_revision() -> int:
+    """Zero until a mode is selected. Detect changes during a system question."""
+    return _selection_revision
 
 
 def get_active_provider() -> ModelProvider:
@@ -121,6 +127,8 @@ def set_api_config(provider: str, model: str, key: str) -> dict:
     Returns {"status": "saved", "masked_key": "sk-••••••••"}.
     """
     global _api_config, _current_mode
+    if provider not in SUPPORTED_PROVIDERS:
+        raise ValueError("Unsupported provider")
     result = save_key(provider, key)
     _api_config = {
         "provider": provider,
@@ -154,6 +162,8 @@ def get_providers() -> list[dict]:
 
 def _persist() -> None:
     """Save current config to the provider_config table."""
+    global _selection_revision
+    _selection_revision += 1
     conn = get_connection()
     now = datetime.now(timezone.utc).isoformat()
     persistent = 1 if _current_mode == "api" else 0

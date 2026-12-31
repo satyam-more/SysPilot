@@ -10,6 +10,7 @@ tools do — so the web agent and Alexa+ behave identically.
 from __future__ import annotations
 
 from typing import Any
+from copy import deepcopy
 
 from backend.mcp_server import actions, cgroup, diagnostics, fixes, fs_accounting, hardware, memory, network, performance, policy, power, queues, recovery, reliability, scheduling, storage
 
@@ -252,6 +253,44 @@ for _name, _fn in _LOCAL_TOOLS.items():
     }
 
 
+for _name, _spec in _TOOLS.items():
+    _schema = _spec["parameters"]
+    _schema["additionalProperties"] = False
+    for _key, _rule in _schema["properties"].items():
+        if _key == "limit":
+            _rule.update(minimum=1, maximum=50 if _name in ("list_running_processes", "analyze_safe_to_close") else 30)
+        elif _rule["type"] == "string":
+            _rule.update(minLength=1, maxLength={"content": 4096, "name": 128}.get(_key, 512))
+
+
+def validate(name: str, args: dict) -> None:
+    """Only the registry's flat string/enum/integer schema subset is supported."""
+    if type(name) is not str or name not in _TOOLS or type(args) is not dict:
+        raise ValueError
+    schema = _TOOLS[name]["parameters"]
+    props = schema["properties"]
+    if args.keys() - props.keys() or not args.keys() >= set(schema.get("required", ())):
+        raise ValueError
+    for key, value in args.items():
+        rule = props[key]
+        if rule["type"] == "integer":
+            if type(value) is not int or not rule["minimum"] <= value <= rule["maximum"]:
+                raise ValueError
+        elif rule["type"] == "string":
+            if type(value) is not str or not value.strip() or len(value) > rule["maxLength"]:
+                raise ValueError
+            if "enum" in rule and value not in rule["enum"]:
+                raise ValueError
+            if key != "content" and not value.isprintable():
+                raise ValueError
+            if key == "path" and value != "~" and not value.startswith("~/"):
+                raise ValueError
+            if key == "path" and ".." in value.split("/"):
+                raise ValueError
+        else:
+            raise ValueError
+
+
 def tool_schemas() -> list[dict]:
     """OpenAI function-calling tool schemas for the system agent."""
     return [
@@ -260,7 +299,7 @@ def tool_schemas() -> list[dict]:
             "function": {
                 "name": name,
                 "description": spec["description"],
-                "parameters": spec["parameters"],
+                "parameters": deepcopy(spec["parameters"]),
             },
         }
         for name, spec in _TOOLS.items()
@@ -269,12 +308,10 @@ def tool_schemas() -> list[dict]:
 
 def execute(name: str, args: dict) -> Any:
     """Run a tool by name with kwargs. Returns a JSON-serialisable result."""
-    if name in _LOCAL_TOOLS and (type(args) is not dict or args):
+    if type(name) is str and name in _LOCAL_TOOLS and (type(args) is not dict or args):
         return {"error": "Expected an empty object"}
-    spec = _TOOLS.get(name)
-    if spec is None:
-        return {"error": f"Unknown tool: {name}"}
     try:
-        return spec["fn"](**(args or {}))
-    except Exception as exc:  # noqa: BLE001
-        return {"error": f"{type(exc).__name__}: {exc}"}
+        validate(name, args)
+        return _TOOLS[name]["fn"](**args)
+    except Exception:
+        return {"error": "Tool unavailable"}

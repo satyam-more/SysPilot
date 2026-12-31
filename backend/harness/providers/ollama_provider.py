@@ -37,6 +37,7 @@ class OllamaProvider(ModelProvider):
         async with httpx.AsyncClient(
             base_url=_OLLAMA_BASE_URL,
             timeout=httpx.Timeout(60.0),
+            trust_env=False,
         ) as client:
             response = await client.post("/api/chat", json=payload)
             response.raise_for_status()

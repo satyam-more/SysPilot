@@ -54,8 +54,8 @@ def test_chat_without_key_points_to_snapshot(monkeypatch):
     def unexpected():
         raise AssertionError("An unconfigured chat must not contact a model")
 
-    monkeypatch.setattr(sysagent, "_api_provider_if_available", lambda: None)
-    monkeypatch.setattr(sysagent, "_local_provider", unexpected)
+    monkeypatch.setattr(sysagent.provider_registry, "selection_revision", lambda: 0)
+    monkeypatch.setattr(sysagent.provider_registry, "get_active_provider", unexpected)
     response = TestClient(main.app).post(
         "/api/sys/ask",
         headers={

@@ -159,7 +159,7 @@ export interface PendingAction {
 
 export interface SysAskResponse {
   answer: string;
-  tool_calls: Array<{ tool: string; input: Record<string, unknown> }>;
+  tool_calls: Array<{ tool: string }>;
   pending_action: PendingAction | null;
   iterations: number;
 }
