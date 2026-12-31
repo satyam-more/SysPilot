@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from backend.mcp_server import actions, diagnostics, fixes, hardware, network, performance, policy, reliability, storage
+from backend.mcp_server import actions, diagnostics, fixes, hardware, memory, network, performance, policy, reliability, storage
 
 # name -> (callable, json-schema parameters)
 _TOOLS: dict[str, dict[str, Any]] = {
@@ -243,7 +243,7 @@ _TOOLS: dict[str, dict[str, Any]] = {
 }
 
 
-_LOCAL_TOOLS = performance.TOOLS | hardware.TOOLS | network.TOOLS | storage.TOOLS | policy.TOOLS | reliability.TOOLS
+_LOCAL_TOOLS = performance.TOOLS | hardware.TOOLS | network.TOOLS | storage.TOOLS | policy.TOOLS | reliability.TOOLS | memory.TOOLS
 for _name, _fn in _LOCAL_TOOLS.items():
     _TOOLS[_name] = {
         "fn": _fn,
