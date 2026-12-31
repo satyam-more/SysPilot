@@ -98,3 +98,28 @@ test("long conversations respect the server's history and message limits", async
   assert.equal(asks[7].history[0].content, "Question 2");
   assert(asks.every((q) => q.history.every((t) => t.content.length <= 4000)));
 });
+
+test("legacy actions can only be cancelled and failures are retryable", async () => {
+  const requests = [];
+  await page.route("**/api/sys/ask", route => route.fulfill({ json: {
+    answer: "Synthetic execution claim", tool_calls: [],
+    pending_action: { pending_id: "old-id", command: "private-marker" },
+  } }));
+  await page.route("**/api/sys/cancel", route => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill(requests.length === 1
+      ? { status: 503, json: {} }
+      : { json: { status: "revoked" } });
+  });
+  const box = page.getByLabel("Ask about your computer");
+  await box.fill("Legacy request");
+  await box.press("Enter");
+  await page.getByText(/Nothing ran/).waitFor();
+  assert.equal(await page.getByText(/private-marker|Synthetic execution claim/).count(), 0);
+  assert.equal(await button("Allow").count(), 0);
+  await button("Cancel").click();
+  await page.getByText(/Cancellation could not be verified/).waitFor();
+  await button("Cancel").click();
+  await button("Cancel").waitFor({ state: "hidden" });
+  assert.deepEqual(requests, [{ pending_id: "old-id" }, { pending_id: "old-id" }]);
+});

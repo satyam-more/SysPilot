@@ -91,7 +91,7 @@ _TOOLS: dict[str, dict[str, Any]] = {
     },
     "get_large_files": {
         "fn": lambda path="~", limit=10, **k: diagnostics.get_large_files(str(path), max(1, min(int(limit), 30))),
-        "description": "Largest files under a folder (default home) to help free disk space.",
+        "description": "Disabled. Recursive file scanning unavailable in this profile.",
         "parameters": {"type": "object", "properties": {"path": {"type": "string"}, "limit": {"type": "integer"}}},
     },
     "get_peripherals": {
@@ -201,7 +201,7 @@ _TOOLS: dict[str, dict[str, Any]] = {
     },
     "propose_file_write": {
         "fn": lambda path="", content="", mode="create", **k: actions.propose_file_write(str(path), str(content), str(mode)),
-        "description": "Create, overwrite, or append to a file in the user's home folder. STAGES the write for user approval (never writes directly). Use when asked to create/edit/save a file or note. mode is 'create', 'overwrite', or 'append'.",
+        "description": "Disabled. File staging and writes unavailable in this profile.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -231,7 +231,7 @@ _TOOLS: dict[str, dict[str, Any]] = {
     },
     "propose_action": {
         "fn": lambda command="", explanation="", **k: actions.propose_action(str(command), str(explanation)),
-        "description": "Stage a command for user approval (classifies read_only/approval_required/deny). Use before any state-changing command.",
+        "description": "Disabled. Command staging and execution unavailable in this profile.",
         "parameters": {
             "type": "object",
             "properties": {

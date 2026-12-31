@@ -3,7 +3,7 @@ import HealthSnapshot, { Pulse } from "./HealthSnapshot";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { sysAPI } from "../api/client";
-import type { PendingAction, ConfirmResponse } from "../api/client";
+import type { PendingAction } from "../api/client";
 
 interface Turn {
   id: number;
@@ -11,7 +11,6 @@ interface Turn {
   answer: string | null;
   tools: string[];
   pending: PendingAction | null;
-  confirmResult: ConfirmResponse | null;
   error: string | null;
   loading: boolean;
 }
@@ -136,7 +135,7 @@ export default function SystemPage({ onOpenSettings }: { onOpenSettings?: () => 
     if (!q || busy) return;
     const id = Date.now();
     const isFirst = turns.length === 0;
-    setTurns((p) => [...p, { id, question: q, answer: null, tools: [], pending: null, confirmResult: null, error: null, loading: true }]);
+    setTurns((p) => [...p, { id, question: q, answer: null, tools: [], pending: null, error: null, loading: true }]);
     // Title the chat from its first question (ChatGPT-style).
     if (isFirst) {
       const title = q.length > 40 ? q.slice(0, 40).trimEnd() + "…" : q;
@@ -155,7 +154,7 @@ export default function SystemPage({ onOpenSettings }: { onOpenSettings?: () => 
     try {
       const r = await sysAPI.ask(q, history);
       update(id, {
-        answer: r.data.answer,
+        answer: r.data.pending_action ? "System actions are disabled. Nothing ran." : r.data.answer,
         tools: r.data.tool_calls.map((t) => t.tool),
         pending: r.data.pending_action,
         loading: false,
@@ -168,20 +167,18 @@ export default function SystemPage({ onOpenSettings }: { onOpenSettings?: () => 
     }
   };
 
-  const confirm = async (turnId: number, pending: PendingAction) => {
+  const cancel = async (turnId: number, pending: PendingAction) => {
     setBusy(true);
-    const turn = turns.find((t) => t.id === turnId);
     try {
-      const r = await sysAPI.confirm(pending.pending_id, turn?.question ?? "");
-      update(turnId, { confirmResult: r.data, pending: null });
+      const response = await sysAPI.cancel(pending.pending_id);
+      if (response.data.status !== "revoked") throw new Error();
+      update(turnId, { pending: null, error: null });
     } catch {
-      update(turnId, { error: "Could not run the command." });
+      update(turnId, { error: "Cancellation could not be verified. Retry below. Actions remain disabled." });
     } finally {
       setBusy(false);
     }
   };
-
-  const cancel = (turnId: number) => update(turnId, { pending: null });
 
   const SUGGESTIONS = [
     "Is my computer healthy?",
@@ -263,14 +260,12 @@ export default function SystemPage({ onOpenSettings }: { onOpenSettings?: () => 
                     </div>
                   )}
                   {turn.pending && (
-                    <ConfirmationGate
-                      pending={turn.pending}
-                      busy={busy}
-                      onConfirm={() => confirm(turn.id, turn.pending!)}
-                      onCancel={() => cancel(turn.id)}
-                    />
+                    <div className="action-card" role="status">
+                      Dismiss this legacy request.
+                      <button className="btn-secondary" disabled={busy}
+                        onClick={() => cancel(turn.id, turn.pending!)}>Cancel</button>
+                    </div>
                   )}
-                  {turn.confirmResult && <CommandResult result={turn.confirmResult} />}
                 </div>
               </div>
             </div>
@@ -295,104 +290,6 @@ export default function SystemPage({ onOpenSettings }: { onOpenSettings?: () => 
         </button>
       </div>
       </div>
-    </div>
-  );
-}
-
-function ConfirmationGate({ pending, busy, onConfirm, onCancel }: {
-  pending: PendingAction; busy: boolean; onConfirm: () => void; onCancel: () => void;
-}) {
-  return (
-    <div className="action-card" style={{ marginTop: 12 }}>
-      <div className="action-head">
-        <span className="action-icon">⚡</span>
-        <span>Needs your OK to continue</span>
-      </div>
-      <details className="action-cmd">
-        <summary>View the exact command</summary>
-        <code>{pending.command}</code>
-      </details>
-      <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-        <button className="btn-primary" disabled={busy} onClick={onConfirm}>Allow</button>
-        <button className="btn-secondary" disabled={busy} onClick={onCancel}>Not now</button>
-      </div>
-    </div>
-  );
-}
-
-function CommandResult({ result }: { result: ConfirmResponse }) {
-  // Command needs to be run by the user in their own terminal (e.g. sudo).
-  if (result.status === "run_in_terminal") {
-    // Use a textarea + execCommand fallback: navigator.clipboard triggers a
-    // Qt permission request that crashes the pywebview desktop window.
-    const copy = () => {
-      const cmd = result.command ?? "";
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = cmd;
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
-      } catch {
-        /* no-op */
-      }
-    };
-    return (
-      <div className="notice warning" style={{ marginTop: 14 }}>
-        <div style={{ fontWeight: 600, marginBottom: 6 }}>Run this in your terminal</div>
-        {result.message && <p style={{ marginBottom: 8 }}>{result.message}</p>}
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <code style={{ flex: 1, background: "var(--bg)", padding: "8px 12px", borderRadius: 6, fontFamily: "var(--mono)", wordBreak: "break-all" }}>
-            {result.command}
-          </code>
-          <button className="btn-secondary" style={{ flexShrink: 0 }} onClick={copy}>
-            Copy
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const ok = result.status === "ok";
-  return (
-    <div className={`notice ${ok ? "success" : "error"}`} style={{ marginTop: 14 }}>
-      {ok ? (
-        <>
-          {/* Hero: the plain-language insight is the main content. */}
-          {result.insight ? (
-            <div className="markdown" style={{ fontSize: 15, lineHeight: 1.6 }}>
-              <Markdown remarkPlugins={[remarkGfm]}>{result.insight}</Markdown>
-            </div>
-          ) : (
-            <p>Done.</p>
-          )}
-
-          {/* Raw output is hidden by default — only shown if the user opens it. */}
-          {result.stdout && (
-            <details style={{ marginTop: 12 }}>
-              <summary style={{ cursor: "pointer", fontSize: 12, color: "var(--text-muted)", opacity: 0.7 }}>
-                Technical details (raw output)
-              </summary>
-              <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, marginTop: 8, maxHeight: 220, overflow: "auto", opacity: 0.85 }}>
-                {result.stdout}
-              </pre>
-            </details>
-          )}
-        </>
-      ) : (
-        <>
-          <div style={{ fontWeight: 600, marginBottom: 6 }}>Failed</div>
-          {result.message && <p>{result.message}</p>}
-          {result.stderr && (
-            <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, color: "var(--danger)", marginTop: 6 }}>
-              {result.stderr}
-            </pre>
-          )}
-        </>
-      )}
     </div>
   );
 }

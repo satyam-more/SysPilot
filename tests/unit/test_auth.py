@@ -29,8 +29,8 @@ class TestBrowserOrigins:
     def test_localhost_8000_in_origins(self):
         assert "http://localhost:8000" in _BROWSER_ORIGINS
 
-    def test_vite_dev_origin_in_origins(self):
-        assert "http://localhost:5173" in _BROWSER_ORIGINS
+    def test_vite_disabled_by_default(self):
+        assert "http://localhost:5173" not in _BROWSER_ORIGINS
 
     def test_evil_origin_not_in_origins(self):
         assert "http://evil.com" not in _BROWSER_ORIGINS
@@ -84,7 +84,7 @@ def client():
     """TestClient with the full app — triggers lifespan (init_db + init_auth)."""
     from backend.main import app
     from fastapi.testclient import TestClient
-    with TestClient(app, raise_server_exceptions=True) as c:
+    with TestClient(app, client=("127.0.0.1", 50000), base_url="http://localhost:8000", raise_server_exceptions=True) as c:
         yield c
 
 
@@ -105,7 +105,7 @@ class TestBrowserRequestValidation:
         resp = client.get(
             "/api/events",
             headers={
-                "Origin": "http://localhost:5173",
+                "Origin": "http://localhost:8000",
                 "X-Session-Token": session_token,
             },
         )
@@ -144,7 +144,7 @@ class TestBrowserRequestValidation:
         resp = client.get(
             "/api/events",
             headers={
-                "Origin": "http://localhost:5173",
+                "Origin": "http://localhost:8000",
                 "X-Session-Token": "wrongtoken",
             },
         )
@@ -153,7 +153,7 @@ class TestBrowserRequestValidation:
     def test_missing_token_rejected(self, client):
         resp = client.get(
             "/api/events",
-            headers={"Origin": "http://localhost:5173"},
+            headers={"Origin": "http://localhost:8000"},
         )
         assert resp.status_code == 403
 

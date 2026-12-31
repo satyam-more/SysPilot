@@ -35,7 +35,7 @@ For the optional MCP check, run `.venv/bin/python scripts/check_mcp.py --snapsho
 
 ## 100-diagnostic milestone in development
 
-The full development system-agent registry now contains **100 distinct diagnostic tools** (103 total entries including two action proposal tools and one fix guide). This includes 64 additional standalone read-only checks implemented in thirteen batches, including the final four kernel recovery indicators. The new checks take no caller-selected commands or paths and return bounded aggregate reports. The downloadable cumulative alpha.7 preview above includes the 64 additional standalone checks, not the full 100-diagnostic system agent. It consolidates the historical alpha.7–17 staging candidates while preserving all individual feature commits and candidate branches. The two-tool read-only snapshot MCP has not expanded to 100 tools.
+The full development system-agent registry now contains **100 diagnostic entries** (103 total entries including two disabled action placeholders and one fix guide). This includes 64 additional standalone read-only checks implemented in thirteen batches, including the final four kernel recovery indicators. The new checks take no caller-selected commands or paths and return bounded aggregate reports. The downloadable cumulative alpha.7 preview above includes the 64 additional standalone checks, not the full 100-diagnostic system agent. It consolidates the historical alpha.7–17 staging candidates while preserving all individual feature commits and candidate branches. The two-tool read-only snapshot MCP has not expanded to 100 tools.
 
 | Batch | Scope | Reviewed commits |
 |---|---|---|
@@ -77,7 +77,7 @@ source .venv/bin/activate
 python -m pip install -r requirements-web.txt
 npm ci --prefix frontend
 npm run build --prefix frontend
-python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 ```
 
 1. Open [127.0.0.1:8000](http://127.0.0.1:8000) on the same computer.
@@ -86,7 +86,7 @@ python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 
 Press **Ctrl+C** in the terminal to stop the server. If you see a JSON message instead of the interface, build the frontend and restart the server.
 
-> **Use a trusted, single-user machine.** Keep the server on loopback. Anyone with access to the local MCP endpoint can use its tools. Do not expose it through a public tunnel or a shared network.
+> **Use a trusted, single-user machine.** Keep the server on loopback. Local processes can read the browser session token from the built app. Do not expose it through a public tunnel or a shared network.
 
 ### Optional desktop window
 
@@ -114,7 +114,7 @@ For a question like **“What's slowing down my computer?”**, open **Settings*
 The assistant can use diagnostic tools to inspect processes, memory, storage, networking and available sensors. Some readings depend on the hardware and installed Linux utilities. The backend also supports explicitly selected offline mode with local Ollama and `qwen2.5:3b`. A failed request never switches providers.
 
 - **System chat** sends your question, recent user messages, tool definitions and measurement availability to the selected model. Results are formatted locally. The separate memory assistant can send permitted activity excerpts. The snapshot button works independently of chat.
-- **System chat is read-only.** The separate full HTTP action-confirmation boundary still needs independent verification.
+- **System chat is read-only.** Chat can use 99 diagnostics. Recursive file scanning, command execution and file writes are disabled.
 - **Local storage** includes conversation history in browser storage and configuration, a SQLite database and a shell token under `~/.config/syspilot/`. Keys use the OS keyring when available and can fall back to process memory. See [Security](SECURITY.md) before sharing logs or connecting other software.
 
 ## Connect an MCP client
@@ -146,34 +146,27 @@ The check should report two tools and a successful ping. To connect a client tha
 
 Clients use different configuration formats. If your client has no working directory option, use the absolute path to `backend/mcp_server/snapshot.py` as the only argument instead. The client decides where it sends the readings it receives.
 
-### Full server over HTTP
+### Development boundaries
 
-With the browser server running, set a trusted Model Context Protocol client's Streamable HTTP URL to `http://127.0.0.1:8000/mcp-server/mcp`. In a second terminal at the repository root, check the server and list its tools.
+HTTP MCP and the standalone HTTP launcher are disabled. Use the two-tool stdio profile above. All old proposals are permanently invalid. Authenticated POST requests to `/api/sys/cancel` acknowledge revocation idempotently. Confirmation cannot execute anything. Settings, activity collection and memory still have their own local storage effects.
 
-```bash
-curl -fsS http://127.0.0.1:8000/health
-.venv/bin/python scripts/check_mcp.py
-```
-
-Both checks list tools and call only `ping`. The current server registers 40 tools, including `get_system_health` and tools that can stage or confirm changes. **Require human review in your MCP client.** A client can call confirmation tools directly, independently of the chat window.
-
-For MCP alone, stop the browser server first and run `.venv/bin/python -m backend.mcp_server.standalone`. This uses the same port with the shorter path `/mcp`.
+For Vite only, prefix the backend launch command above with `SYSPILOT_DEV=1`, then run `npm run dev` from `frontend/` and open `http://127.0.0.1:5173`. The proxy preserves Host. The backend accepts that origin and serves `/api/dev-token` only in explicit development mode. Restart without that flag for the built UI or desktop. Those use same-origin HTML token injection. Desktop registers its dynamic loopback port. Never expose either server to a network.
 
 ## How the pieces fit
 
 | Component | Responsibility |
 | --- | --- |
 | [React and TypeScript](frontend/src/pages) | Renders the snapshot, conversation history, settings and approval prompts |
-| [FastAPI](backend/api/routes/sysagent.py) | Handles the session-protected snapshot, chat and confirmation routes |
+| [FastAPI](backend/api/routes/sysagent.py) | Handles the session-protected snapshot, chat and revocation routes |
 | [Diagnostics](backend/mcp_server/diagnostics.py) | Reads Linux system metrics with psutil and system utilities |
-| [System agent](backend/mcp_server/sysagent.py) | Sends questions and tool results to the configured model |
-| [MCP server](backend/mcp_server/server.py) | Exposes tools to compatible local clients over Streamable HTTP |
+| [System agent](backend/mcp_server/sysagent.py) | Uses the selected provider for planning and renders diagnostic evidence locally |
+| [MCP server](backend/mcp_server/snapshot.py) | Provides two read-only tools over stdio |
 
 ## Help shape future releases
 
 SysPilot is in early development. The [contributor guide](CONTRIBUTING.md) covers the Python suite, browser checks and first contributions.
 
-- **Improve approval controls.** Separate the full server's ability to propose a change from the authority to approve it. Cover cancellation and expired proposals with tests.
+- **Improve approval controls.** Keep execution disabled pending a separately reviewed human approval design.
 - **Check Linux compatibility.** Test the Qt window, missing sensors and low disk space on more distributions. Share reproducible steps with sensitive details removed.
 - **Improve release checks.** Automate the clean install, build and tests, then publish versioned installation instructions and release notes.
 

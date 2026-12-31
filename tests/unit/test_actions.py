@@ -33,22 +33,6 @@ def test_deny_never_staged():
     assert r["pending_id"] is None
 
 
-def test_propose_then_confirm_runs():
-    p = a.propose_action("echo hi")
-    assert p["pending_id"]
-    r = a.confirm_and_apply(p["pending_id"])
-    assert r["status"] == "ok"
-    assert r["exit_code"] == 0
-    assert "hi" in r["stdout"]
-
-
-def test_pending_id_single_use():
-    p = a.propose_action("echo hi")
-    a.confirm_and_apply(p["pending_id"])
-    again = a.confirm_and_apply(p["pending_id"])
-    assert again["status"] == "error"
-
-
 def test_unknown_id_rejected():
     assert a.confirm_and_apply("deadbeef")["status"] == "error"
 
@@ -60,8 +44,28 @@ def test_needs_interactive_input():
     assert a.needs_interactive_input("ssh host") is True
 
 
-def test_sudo_command_returns_run_in_terminal():
-    p = a.propose_action("sudo systemctl stop tor.service")
-    r = a.confirm_and_apply(p["pending_id"])
-    assert r["status"] == "run_in_terminal"
-    assert r["command"] == "sudo systemctl stop tor.service"
+@pytest.mark.parametrize("command", ["echo hi", "sudo systemctl stop tor.service", "df -h /", "df; echo secret"])
+def test_denied_even_after_replay(command):
+    assert a.propose_action(command)["pending_id"] is None
+    for key in (None, "stale", "stale"):
+        assert a.confirm_and_apply(key)["status"] == "error"
+    a.subprocess.run.assert_not_called()
+
+
+@pytest.mark.parametrize("mode", ["create", "append", "overwrite"])
+def test_no_staging_even_for_new_file(tmp_path, monkeypatch, mode):
+    monkeypatch.setattr(a, "_WRITE_ROOT", tmp_path)
+    target = tmp_path / "sample"
+    for path in (target, tmp_path, tmp_path / "../outside", tmp_path.parent / (tmp_path.name + "-other")):
+        assert not a._write_allowed(str(path))
+        assert a.propose_file_write(str(path), "private", mode)["pending_id"] is None
+    assert a.confirm_file_write("stale")["status"] == "error"
+    assert not target.exists()
+    a.clear_pending_writes()
+
+
+@pytest.mark.parametrize("cmd", ["'", "sudo", "df && echo", "df || echo", "journalctl | grep x", "other", "systemctl stop", "sudo --non-interactive x", "df || echo > output", "", "other; echo", "systemctl"])
+def test_classification_never_authorizes(cmd):
+    a.classify_command(cmd)
+    a.needs_interactive_input(cmd)
+    assert a.propose_action(cmd)["classification"] == a.DENY

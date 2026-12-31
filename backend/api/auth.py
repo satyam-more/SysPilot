@@ -18,7 +18,7 @@ Two completely separate mechanisms — do not mix them:
 
 Origin validation:
    - Browser endpoints require an exact match in _BROWSER_ORIGINS
-   - Missing, null, or unlisted Origin → 403 (never treat as allowed)
+   - Missing Origin permitted for same-origin GET/HEAD with token
    - Shell endpoints do not require an Origin header
 """
 
@@ -26,6 +26,7 @@ import hashlib
 import logging
 import os
 import secrets
+import re
 from pathlib import Path
 
 from fastapi import Header, HTTPException, Request
@@ -38,9 +39,14 @@ logger = logging.getLogger(__name__)
 _BROWSER_ORIGINS: set[str] = {
     "http://localhost:8000",
     "http://127.0.0.1:8000",
-    "http://localhost:5173",    # Vite dev server
-    "http://127.0.0.1:5173",   # Vite dev server (IP)
 }
+
+
+def allowed(origin: str) -> bool:
+    return origin in _BROWSER_ORIGINS or (
+        os.getenv("SYSPILOT_DEV") == "1" and
+        origin in {"http://localhost:5173", "http://127.0.0.1:5173"}
+    )
 
 
 def register_origin(origin: str) -> None:
@@ -49,6 +55,9 @@ def register_origin(origin: str) -> None:
     Used by the desktop launcher to allow the WebView's dynamic loopback
     origin (e.g. http://127.0.0.1:<random-port>).
     """
+    match = re.fullmatch(r"http://(?:localhost|127[.]0[.]0[.]1):([1-9][0-9]{0,4})", origin)
+    if not match or int(match[1]) > 65535:
+        raise ValueError("Expected a loopback origin with port")
     _BROWSER_ORIGINS.add(origin)
     logger.info("Registered allowed origin: %s", origin)
 
@@ -96,30 +105,16 @@ def validate_browser_request(
     request: Request,
     x_session_token: str | None = Header(default=None, alias="X-Session-Token"),
 ) -> None:
-    """
-    Validate a browser-facing mutable request.
-    Raises HTTP 403 if:
-      - Origin header is missing, null, or not in _BROWSER_ORIGINS
-      - X-Session-Token header is missing or does not match _SESSION_TOKEN
-    Uses secrets.compare_digest to prevent timing attacks.
-    """
+    """Require a single token and a trusted origin on browser mutations."""
     origin = request.headers.get("origin")
+    if origin is None:
+        if request.method not in {"GET", "HEAD"}:
+            raise HTTPException(403, "Forbidden")
+    elif not allowed(origin):
+        raise HTTPException(403, "Forbidden")
 
-    # Origin policy:
-    #   - If Origin is PRESENT, it must be in the allowlist. A real browser
-    #     always attaches Origin to cross-origin requests, so a malicious
-    #     website cannot bypass this. "null" (sandboxed/file://) is rejected.
-    #   - If Origin is ABSENT, the request is same-origin from the desktop
-    #     WebView (WebEngine omits Origin on same-origin GETs). This is safe
-    #     because a cross-origin browser attack always carries an Origin.
-    #     The session token below is still required and validated.
-    if origin is not None:
-        if origin == "null" or origin not in _BROWSER_ORIGINS:
-            logger.warning("Rejected request: disallowed Origin %r", origin)
-            raise HTTPException(status_code=403, detail="Forbidden")
-
-    if not x_session_token:
-        raise HTTPException(status_code=403, detail="Forbidden")
+    if len(request.headers.getlist("x-session-token")) != 1 or not x_session_token:
+        raise HTTPException(403, "Forbidden")
 
     if not secrets.compare_digest(
         hashlib.sha256(x_session_token.encode()).digest(),

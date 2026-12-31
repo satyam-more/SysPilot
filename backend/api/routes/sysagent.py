@@ -2,17 +2,18 @@
 System-agent REST routes for the web front end.
 
 POST /api/sys/ask        — ask the system-health agent a question
-POST /api/sys/confirm    — confirm & run a staged command (the approval gate)
+POST /api/sys/confirm    — deny legacy confirmations
+POST /api/sys/cancel     — acknowledge permanent revocation
 GET  /api/sys/health     — quick read-only health snapshot (no model)
 
 All require browser auth (Origin + session token).
 """
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from backend.api.auth import validate_browser_request
-from backend.mcp_server import actions, diagnostics, sysagent
+from backend.mcp_server import diagnostics, sysagent
 
 router = APIRouter(prefix="/api/sys", tags=["sysagent"])
 
@@ -27,8 +28,11 @@ class AskRequest(BaseModel):
     history: list[HistoryTurn] = Field(default_factory=list, max_length=12)
 
 
-class ConfirmRequest(BaseModel):
-    pending_id: str = Field(min_length=1, max_length=64)
+class CancelRequest(BaseModel, extra="forbid"):
+    pending_id: str = Field(strict=True, pattern=r"^[a-zA-Z0-9_-]{1,64}$")
+
+
+class ConfirmRequest(CancelRequest):
     question: str = Field(default="", max_length=1000)
 
 
@@ -48,22 +52,13 @@ async def confirm(
     request: Request,
     _auth: None = Depends(validate_browser_request),
 ) -> dict:
-    # Try a staged file write first; if not a file-write id, run as a command.
-    result = actions.confirm_file_write(body.pending_id)
-    if result.get("status") == "error" and "No matching pending file write" in result.get("message", ""):
-        result = actions.confirm_and_apply(body.pending_id)
-    # After running, interpret the output into a plain-language insight so the
-    # user doesn't have to read raw command output.
-    if result.get("status") == "ok":
-        insight = await sysagent.interpret_command_result(
-            command=result.get("command", ""),
-            stdout=result.get("stdout", ""),
-            stderr=result.get("stderr", ""),
-            exit_code=result.get("exit_code", 0),
-            question=body.question,
-        )
-        result["insight"] = insight
-    return result
+    raise HTTPException(403, "System actions are disabled.")
+
+
+@router.post("/cancel")
+async def cancel(body: CancelRequest, _auth: None = Depends(validate_browser_request)) -> dict:
+    # No staging store or executor exists. Every legacy ID is already revoked.
+    return {"status": "revoked"}
 
 
 @router.get("/health")

@@ -11,10 +11,12 @@ In private, include the affected interface, expected and observed behavior, Linu
 ## Choose the right interface
 
 - **Read-only MCP over stdio** runs as a child process of your client. It only supports a ping and four aggregate metrics. The client may forward results to a provider.
-- **Browser or desktop** starts a local API. The web interface receives a session token and the server also provides a development token endpoint. This assumes local processes are trusted. Keep the server on loopback.
-- **Full MCP over HTTP** includes tools that propose and confirm commands. It does not require the browser session token. A client with access can invoke confirmation tools without a separate click in the web app. Use a trusted client with human review or choose the separate stdio profile.
+- **Browser or desktop** starts a local API. The web interface receives a session token and only explicit SYSPILOT_DEV=1 enables the development token endpoint. This assumes local processes are trusted. Keep the server on loopback.
+- **HTTP MCP and system actions are disabled** in the current development tree. No shell or write proposal can be staged or applied. Every legacy ID is invalid, including after cancellation or restart. This boundary does not disable settings, memory or collectors, and some diagnostic functions still invoke fixed utilities.
 
-Do not expose the full service through a tunnel, open port or public reverse proxy. Do not grant the assistant administrator privileges. Review every proposed change and decline any action whose effects are unclear.
+Do not expose the full service through a tunnel, open port or public reverse proxy. Do not grant the assistant administrator privileges.
+
+The HTTP guard requires a numeric loopback TCP peer and an approved Host. Keep Uvicorn proxy header rewriting disabled (`--no-proxy-headers`). Forwarded and X-Forwarded-For headers are rejected. The browser and desktop use direct connections. The development Vite proxy runs only on loopback and preserves Host. A local tunnel or proxy that hides the original peer can look like a local client. Never forward the application or Vite port, even with these checks.
 
 ## Data on your machine
 

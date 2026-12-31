@@ -3,15 +3,15 @@ SysPilot backend — FastAPI application entry point.
 
 Run with:
     source .venv/bin/activate
-    uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
+    uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000 --no-proxy-headers
 """
 
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Response
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, HTTPException
+from backend.api.loopback import loopback_guard, dev_token
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -25,7 +25,7 @@ from backend.api.routes.browsers import router as browsers_router
 from backend.api.routes.sysagent import router as sysagent_router
 from backend.collectors.filesystem import filesystem_collector
 from backend.collectors.browser_history import browser_collector
-from backend.mcp_server.server import get_mcp_app
+
 from backend.database.db import init_db
 from backend.harness.providers import provider_registry
 from backend.privacy.controller import privacy_controller
@@ -68,21 +68,11 @@ async def lifespan(app: FastAPI):
     browser_collector.start()
     logger.info("Collectors initialised.")
 
-    # Start the mounted MCP server's session manager via its lifespan.
-    # The manager can only run once per instance; under repeated TestClient
-    # setups it may already be running, which is harmless — fall through.
     try:
-        async with _mcp_app.router.lifespan_context(_mcp_app):
-            logger.info("MCP server mounted at /mcp-server/mcp")
-            yield
-    except RuntimeError as exc:
-        logger.warning("MCP lifespan not re-entered: %s", exc)
         yield
-
-    # Shutdown — stop collectors cleanly.
-    filesystem_collector.stop()
-    browser_collector.stop()
-    logger.info("SysPilot shutting down.")
+    finally:
+        filesystem_collector.stop()
+        browser_collector.stop()
 
 
 app = FastAPI(
@@ -92,14 +82,8 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS — only allow localhost origins (matches _BROWSER_ORIGINS in auth.py)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:8000", "http://127.0.0.1:8000"],
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "DELETE"],
-    allow_headers=["*"],
-)
+app.middleware("http")(loopback_guard)
+app.get("/api/dev-token")(dev_token)
 
 # Register routers
 app.include_router(events_router)
@@ -109,25 +93,6 @@ app.include_router(ask_router)
 app.include_router(tracking_router)
 app.include_router(browsers_router)
 app.include_router(sysagent_router)
-
-# Mount the MCP server (Streamable HTTP) at /mcp-server/mcp so Alexa+ / MCP
-# clients can reach the system-health tools. Built fresh per app instance
-# (the session manager can only run once) and its lifespan is chained into the
-# main lifespan below.
-_mcp_app = get_mcp_app(path="/mcp")
-app.mount("/mcp-server", _mcp_app)
-
-
-@app.get("/api/dev-token")
-def dev_token(response: Response) -> dict:
-    """
-    Dev-only endpoint: returns the session token for the Vite dev server.
-    In the desktop/production build, the token is injected via the
-    <meta name="tb-session"> tag in the served index.html instead.
-    """
-    response.headers["Cache-Control"] = "no-store"
-    return {"token": get_session_token()}
-
 
 @app.get("/health")
 def health() -> dict:
@@ -179,7 +144,8 @@ if _FRONTEND_DIST.exists():
     # SPA fallback — any non-API path returns index.html so client routing works.
     @app.get("/{full_path:path}", response_class=HTMLResponse)
     def serve_spa(full_path: str) -> HTMLResponse:
-        # Serve index for client routes; real missing assets 404 via StaticFiles.
+        if full_path.split("/", 1)[0] in {"api", "mcp-server", "mcp"}:
+            raise HTTPException(404)
         return _serve_index()
 
 else:
