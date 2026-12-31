@@ -1,6 +1,6 @@
 # Preview a single process stop
 
-Development checkout only. In a foreground Linux terminal with Python 3.12,
+Run from the alpha.9 archive root or development checkout. In a foreground Linux terminal with Python 3.12,
 replace 731 with a current PID you selected yourself.
 
 ```bash
