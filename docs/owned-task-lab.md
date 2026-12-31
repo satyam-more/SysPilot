@@ -1,0 +1,19 @@
+# Terminal-only owned task experiment
+
+This development experiment has one operation. It asks whether to send one SIGTERM to a disposable idle child it creates for this run. No general process management, service, command, user path, filesystem change or persistent permission is supported. The browser, hosted planner, stdio snapshot and published CLI have no connection to this supervisor. The legacy HTTP confirmation path stays disabled.
+
+## Review flow
+
+In a trusted checkout on Linux with Python 3.12 and pidfd support, use a foreground terminal under a regular account. Run `python3.12 -I scripts/owned_task_lab.py`. Use no arguments. The process opens its controlling terminal directly. Review the action, PID, consequences and 20-second deadline before typing the exact challenge response shown. Type `deny` to refuse, `cancel` to withdraw, or leave it unanswered. Only the exact approval response can cause a signal.
+
+The child waits on an anonymous pipe and has no application state. On any outcome the supervisor closes the pipe. This ends the fixture even when no signal was sent. The waiter also has a 30-second timeout. A denial or cancellation therefore does not preserve a running task. No force-kill fallback exists.
+
+The supervisor emits short event codes to standard error. The audit stream excludes the challenge, PID, raw input and session identity. The preview and any terminal echo are private to the terminal, which may itself be recorded. A verified exit due to SIGTERM gives `terminated`. An ambiguous send or exit gives `unverified`. Never retry an ambiguous send. Cleanup timeouts are separately reported. No permanent or tamper-resistant audit store is implemented.
+
+## Threat model for independent review
+
+* The local supervisor owns the session and target. No HTTP or IPC listener, model, credential, environment-provided decision, redirected input, caller-selected executable or arbitrary PID is accepted. Browser session tokens and pending IDs confer no authority. The existing read-only app is unchanged.
+* The OS login and foreground controlling terminal are the trust boundary. The supervisor checks user and group credentials, session, foreground process group and terminal identity. Root, privilege transitions and noncanonical input fail closed. A fresh random challenge binds one preview to one in-memory decision. Approvals are consumed on the first attempt, including rejection and timeout. The expiry clock includes system suspend.
+* The supervisor is the sole parent and reaper. It checks the child is live after opening a pidfd, keeps that descriptor, then rechecks the frozen target, action, signal, descriptor identity, session, liveness and expiry before signaling. All signals use the pidfd. PID reuse cannot redirect a stale handle to another target. If the child exits during dispatch, success requires the expected wait status. This cannot attribute the signal to this supervisor if an independent actor sends the same signal.
+* Process scheduling can delay a call after the final userspace deadline check. The deadline limits approval acceptance, without a kernel-level atomic deadline guarantee. Blocking system calls, a stopped terminal or a suspended machine can delay cleanup. The design assumes trusted code, interpreter, OS, checkout, terminal and file descriptor ownership. Another controller of the same account or terminal, malware, terminal automation and privileged attackers are outside this model. The prompt is not proof of human presence or fresh OS authentication.
+* Test with `python -m pytest tests/unit/test_owned_task_lab.py tests/unit/test_readonly_boundary.py` in the development environment. The tests use fake children and signal calls. A separate disposable pseudo-terminal exercise can verify the real Linux primitive. Keep review and testing independent of any release. Do not generalize this test to existing processes or expose it to application traffic.
