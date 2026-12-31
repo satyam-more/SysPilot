@@ -28,3 +28,5 @@ Before publishing, verify the archive manifest, digest, clean install and synthe
 - Alpha.12 candidate adds five CPU scheduling tools from PR #21. 58 new independent fixture cases, 911 fixture-only regression tests; 100% executable lines and 97.06% conditional-bytecode branches. No live hardware or provider validation.
 
 - Alpha.13 candidate adds five cgroup v2 limits tools from PR #23. 62 new independent fixture cases, 1033 fixture-only regression tests; 100% executable lines and 96.43% conditional-bytecode branches. No live hardware or provider validation.
+
+- Alpha.14 candidate adds five passive network queue tools from PR #25. 60 independent fixture cases, 1156 fixture-only regression tests; 100% executable lines and 95.65% conditional-bytecode branches. No active networking, hardware or provider validation.
