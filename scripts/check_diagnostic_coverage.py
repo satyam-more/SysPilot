@@ -1,6 +1,6 @@
 import sys,os,dis,types,collections,pathlib,json
 root=pathlib.Path(__file__).resolve().parents[1];os.chdir(root)
-sys.path.insert(0,str(root));target={str(root/'backend/mcp_server'/f'{n}.py'):n for n in ('performance','hardware','network','storage','policy','reliability','memory','scheduling','cgroup','queues')}
+sys.path.insert(0,str(root));target={str(root/'backend/mcp_server'/f'{n}.py'):n for n in ('performance','hardware','network','storage','policy','reliability','memory','scheduling','cgroup','queues','power')}
 # Block all real collectors and external operations during test execution.
 def guard(event,args):
  if event in ('socket.connect','subprocess.Popen','os.system'):raise AssertionError('external operation blocked')
@@ -18,7 +18,7 @@ from unittest.mock import Mock
 os.statvfs=Mock(side_effect=AssertionError('real statvfs blocked'))
 import pytest
 # Run only the three read-only module suites, with all their collectors mocked.
-res=pytest.main(['-o','addopts=','-q','-p','pytest_asyncio.plugin','tests/unit/test_performance.py','tests/unit/test_hardware.py','tests/unit/test_network.py','tests/unit/test_network_independent.py','tests/unit/test_storage.py','tests/unit/test_storage_independent.py','tests/unit/test_policy.py','tests/unit/test_policy_independent.py','tests/unit/test_reliability.py','tests/unit/test_reliability_independent.py','tests/unit/test_memory.py','tests/unit/test_memory_independent.py','tests/unit/test_scheduling.py','tests/unit/test_scheduling_independent.py','tests/unit/test_cgroup.py','tests/unit/test_cgroup_independent.py','tests/unit/test_queues.py','tests/unit/test_queues_independent.py'])
+res=pytest.main(['-o','addopts=','-q','-p','pytest_asyncio.plugin','tests/unit/test_performance.py','tests/unit/test_hardware.py','tests/unit/test_network.py','tests/unit/test_network_independent.py','tests/unit/test_storage.py','tests/unit/test_storage_independent.py','tests/unit/test_policy.py','tests/unit/test_policy_independent.py','tests/unit/test_reliability.py','tests/unit/test_reliability_independent.py','tests/unit/test_memory.py','tests/unit/test_memory_independent.py','tests/unit/test_scheduling.py','tests/unit/test_scheduling_independent.py','tests/unit/test_cgroup.py','tests/unit/test_cgroup_independent.py','tests/unit/test_queues.py','tests/unit/test_queues_independent.py','tests/unit/test_power.py','tests/unit/test_power_independent.py'])
 # Exercise module __main__ wrapper with invalid argv; no host reads.
 import runpy,contextlib,io,warnings
 for name in target.values():
