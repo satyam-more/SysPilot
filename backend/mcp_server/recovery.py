@@ -48,6 +48,22 @@ def get_hung_task_timeout():
     return {"timeout_seconds": timeout, "disabled": timeout == 0}
 
 
+def _flag(path):
+    raw = _read(path)
+    if raw not in ("0", "1"):
+        raise ValueError
+    return raw == "1"
+
+
+@_tool
+def get_lockup_watchdog():
+    """Report the combined CPU lockup detector switch and base threshold."""
+    return {
+        "watchdog_switch": _flag("/proc/sys/kernel/watchdog"),
+        "threshold_seconds": _seconds("/proc/sys/kernel/watchdog_thresh"),
+    }
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

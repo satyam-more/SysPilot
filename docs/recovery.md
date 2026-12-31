@@ -16,3 +16,7 @@ Invalid usage exits 2.
 - `get_hung_task_timeout` reports `timeout_seconds` and `disabled` from
   hung_task_timeout_secs. Zero turns off this check. This setting does
   not enumerate blocked tasks or show whether a hang has occurred.
+- `get_lockup_watchdog` reports `watchdog_switch` and `threshold_seconds`
+  from watchdog and watchdog_thresh. A zero threshold disables detection
+  even with the switch on. These separate reads cannot verify individual
+  CPU coverage, exact detection delays or a hardware reset watchdog.

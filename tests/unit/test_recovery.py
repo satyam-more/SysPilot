@@ -16,6 +16,10 @@ CASES = {
         {"/proc/sys/kernel/hung_task_timeout_secs": b"120\n"},
         dict(timeout_seconds=120, disabled=False),
     ),
+    "get_lockup_watchdog": (
+        {"/proc/sys/kernel/watchdog": b"1\n", "/proc/sys/kernel/watchdog_thresh": b"10\n"},
+        dict(watchdog_switch=True, threshold_seconds=10),
+    ),
 }
 
 
@@ -98,3 +102,20 @@ def test_invalid_timeout(source, data):
 def test_disabled_timeout(source):
     source.return_value = io.BytesIO(b"0")
     assert recovery.get_hung_task_timeout() == {"status": "ok", "timeout_seconds": 0, "disabled": True}
+
+
+def test_watchdog_missing_threshold(source):
+    source.side_effect = [io.BytesIO(b"1"), PermissionError("PRIVATE")]
+    assert recovery.get_lockup_watchdog() == {"status": "permission_denied"}
+
+
+def test_zero_threshold(source):
+    source.side_effect = [io.BytesIO(b"1"), io.BytesIO(b"0")]
+    assert recovery.get_lockup_watchdog() == {
+        "status": "ok", "watchdog_switch": True, "threshold_seconds": 0,
+    }
+
+
+def test_unknown_watchdog_flag(source):
+    source.return_value = io.BytesIO(b"2")
+    assert recovery.get_lockup_watchdog() == {"status": "invalid_or_oversized"}
