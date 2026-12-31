@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from backend.api.auth import validate_browser_request
+from backend.harness.registry import Source
 from backend.privacy.controller import privacy_controller
 
 logger = logging.getLogger(__name__)
@@ -29,11 +30,11 @@ class AskContextHint(BaseModel):
     """Optional structured hint to narrow the agent's search."""
     time_range: Optional[str] = Field(
         default=None,
-        description="Natural language time range e.g. 'last 2 hours', 'yesterday'",
+        description="Advisory natural language time range e.g. 'last 2 hours', 'yesterday'",
     )
-    source: Optional[str] = Field(
+    source: Optional[Source] = Field(
         default=None,
-        description="Limit context to a specific source: filesystem | terminal | shell",
+        description="Limit context to a specific source: filesystem | terminal | shell | browser",
     )
     keywords: Optional[list[str]] = Field(
         default=None,
@@ -99,7 +100,7 @@ async def ask(
     if body.context_hint:
         parts = []
         if body.context_hint.time_range:
-            parts.append(f"Time range: {body.context_hint.time_range}")
+            parts.append(f"Time range hint (advisory): {body.context_hint.time_range}")
         if body.context_hint.source:
             parts.append(f"Source filter: {body.context_hint.source}")
         if body.context_hint.keywords:
@@ -112,6 +113,7 @@ async def ask(
         result = await run_agent_loop(
             user_question=body.question,
             context_hint=context_hint_str,
+            source=body.context_hint.source if body.context_hint else None,
         )
     except RuntimeError as exc:
         logger.error("Agent loop failed: %s", exc)

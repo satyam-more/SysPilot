@@ -10,42 +10,58 @@ Each tool has:
 Tools never generate SQL directly — they call the memory layer functions.
 """
 
-import logging
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from backend.memory.search import get_event, list_events, search_events
-
-logger = logging.getLogger(__name__)
+from backend.memory.search import get_permitted_event as get_event, list_events, search_events
 
 
 # ---------------------------------------------------------------------------
 # Input schemas
 # ---------------------------------------------------------------------------
 
-class SearchEventsInput(BaseModel):
+class _Input(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+Source = Literal["filesystem", "terminal", "shell", "browser"]
+
+
+class SearchEventsInput(_Input):
     query: str = Field(min_length=1, max_length=500)
-    limit: int = Field(default=10, ge=1, le=50)
+    limit: int = Field(strict=True, default=10, ge=1, le=50)
     start_time: Optional[datetime] = None
     end_time: Optional[datetime] = None
-    source: Optional[str] = None
+    source: Optional[Source] = None
+
+    @field_validator("start_time", "end_time", mode="before")
+    @classmethod
+    def check_timestamp(cls, value):
+        if value is not None and not isinstance(value, str):
+            raise ValueError("Expected an ISO timestamp")
+        return datetime.fromisoformat(value) if value is not None else None
 
 
-class GetEventInput(BaseModel):
+class GetEventInput(_Input):
+    source: Optional[Source] = None
     event_id: str = Field(min_length=1, max_length=64)
 
 
-class ListEventsInput(BaseModel):
-    limit: int = Field(default=20, ge=1, le=100)
-    offset: int = Field(default=0, ge=0)
-    source: Optional[str] = None
+class ListEventsInput(_Input):
+    limit: int = Field(strict=True, default=20, ge=1, le=100)
+    offset: int = Field(strict=True, default=0, ge=0, le=2147483647)
+    source: Optional[Source] = None
 
 
 # ---------------------------------------------------------------------------
 # Tool definitions
 # ---------------------------------------------------------------------------
+
+_FIELDS = {"id", "source", "timestamp", "title", "event_type", "content_excerpt",
+           "evidence_type", "privacy_status"}
+
 
 class SearchEventsTool:
     name = "search_events"
@@ -66,7 +82,7 @@ class SearchEventsTool:
             source=inp.source,
         )
         return {
-            "events": [e.model_dump(mode="json") for e in events],
+            "events": [e.model_dump(mode="json", include=_FIELDS) for e in events],
             "count": len(events),
         }
 
@@ -74,17 +90,17 @@ class SearchEventsTool:
 class GetEventTool:
     name = "get_event"
     description = (
-        "Fetch the full details of a single event by its id. "
-        "Use this after search_events to get the complete record for a specific result."
+        "Fetch permitted evidence fields of a single event by its id. "
+        "Use this after search_events to refresh the evidence for a specific result."
     )
     input_schema = GetEventInput
 
     def execute(self, raw_input: dict[str, Any]) -> dict:
         inp = self.input_schema.model_validate(raw_input)
-        event = get_event(inp.event_id)
-        if event is None:
+        event = get_event(inp.event_id, source=inp.source)
+        if event is None or event.privacy_status != "permitted":
             return {"error": "Event not found", "event_id": inp.event_id}
-        return {"event": event.model_dump(mode="json")}
+        return {"event": event.model_dump(mode="json", include=_FIELDS)}
 
 
 class ListEventsTool:
@@ -99,7 +115,7 @@ class ListEventsTool:
         inp = self.input_schema.model_validate(raw_input)
         events = list_events(limit=inp.limit, offset=inp.offset, source=inp.source)
         return {
-            "events": [e.model_dump(mode="json") for e in events],
+            "events": [e.model_dump(mode="json", include=_FIELDS) for e in events],
             "count": len(events),
         }
 
