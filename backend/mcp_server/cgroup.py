@@ -1,0 +1,67 @@
+"""Read-only Linux cgroup v2 checks at the visible mount root. No caller-selected paths or commands."""
+import json
+import os
+import re
+import sys
+from functools import wraps
+
+TOOLS = {}
+LIMIT = 64
+
+
+def _read(path, limit=LIMIT):
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    with open(path, "rb", opener=lambda p, _: os.open(p, flags)) as stream:
+        data = stream.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError
+    return data.decode("ascii")
+
+
+def _tool(fn):
+    @wraps(fn)
+    def checked():
+        try:
+            return {"status": "ok", **fn()}
+        except PermissionError:
+            return {"status": "permission_denied"}
+        except OSError:
+            return {"status": "unavailable"}
+        except (ValueError, KeyError):
+            return {"status": "invalid_or_oversized"}
+
+    TOOLS[fn.__name__] = checked
+    return checked
+
+
+def _count(value):
+    if not re.fullmatch(r"[0-9]{1,20}", value) or int(value) >= 2**64:
+        raise ValueError
+    return int(value)
+
+
+def _maximum(text):
+    return None if text == "max" else _count(text)
+
+
+@_tool
+def get_cgroup_cpu_quota():
+    """Report visible cgroup v2 CPU bandwidth allowance in microseconds per period."""
+    quota, period = _read("/sys/fs/cgroup/cpu.max").removesuffix("\n").split(" ")
+    quota_us, period_us = _maximum(quota), _count(period)
+    if quota_us == 0 or not period_us:
+        raise ValueError
+    return {"quota_us": quota_us, "period_us": period_us}
+
+
+def main(argv):
+    if len(argv) != 1 or argv[0] not in TOOLS:
+        print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
+        return 2
+    result = TOOLS[argv[0]]()
+    print(json.dumps(result, sort_keys=True))
+    return 0 if result["status"] == "ok" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
