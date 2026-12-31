@@ -105,6 +105,15 @@ def get_realtime_budget():
     return {"period_us": period, "runtime_us": runtime}
 
 
+@_tool
+def get_round_robin_slice():
+    """Configured SCHED_RR time slice in milliseconds."""
+    interval = _count(_read("/proc/sys/kernel/sched_rr_timeslice_ms", 32).strip())
+    if not interval:
+        raise ValueError
+    return {"timeslice_ms": interval}
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

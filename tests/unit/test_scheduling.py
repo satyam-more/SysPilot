@@ -30,6 +30,9 @@ CASES = {
          "/proc/sys/kernel/sched_rt_runtime_us": b"950000\n"},
         dict(period_us=1000000, runtime_us=950000),
     ),
+    "get_round_robin_slice": (
+        {"/proc/sys/kernel/sched_rr_timeslice_ms": b"100\n"}, dict(timeslice_ms=100),
+    ),
 }
 
 
@@ -139,3 +142,9 @@ def test_bad_budget(period, runtime, source):
 def test_unlimited_budget(source):
     source.side_effect = [io.BytesIO(b"100"), io.BytesIO(b"-1")]
     assert scheduling.get_realtime_budget() == {"status": "ok", "period_us": 100, "runtime_us": None}
+
+
+@pytest.mark.parametrize("data", [b"0", b"-1", b"1" * 33, b"PRIVATE"])
+def test_bad_slice(data, source):
+    source.return_value = io.BytesIO(data)
+    assert scheduling.get_round_robin_slice() == {"status": "invalid_or_oversized"}

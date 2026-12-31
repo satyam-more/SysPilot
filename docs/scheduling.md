@@ -28,3 +28,6 @@ alone cannot identify a cause.
   global sched_rt settings (32 bytes each). Null runtime represents
   the kernel's -1 unlimited setting. Separate reads may race with
   changes. These settings do not show actual throttling.
+- `get_round_robin_slice` returns `timeslice_ms` from sched_rr_timeslice_ms
+  (32 bytes). This configured quantum applies to SCHED_RR tasks only
+  and cannot predict actual response time.
