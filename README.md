@@ -1,6 +1,8 @@
-# SysPilot Linux snapshot · v0.1.0-alpha.17
+# SysPilot Linux snapshot · v0.1.0-alpha.7
 
 **This preview supports a read-only terminal command and read-only MCP over stdio.** Get CPU, memory and root disk usage percentages and uptime in hours without an AI key or a listening port. Use a trusted client on your own Linux machine. A client can forward results to a provider.
+
+**Cumulative public prerelease:** this package consolidates the individually reviewed development candidates formerly labeled alpha.7 through alpha.17, without changing the diagnostic code. The public version sequence follows alpha.6. The full development system-agent registry has 100 diagnostics; this minimal archive contains 64 additional standalone read-only checks and the unchanged two-tool snapshot MCP, not the full agent.
 
 ## Install and verify
 
@@ -218,7 +220,7 @@ The two aggregate tools are unchanged. A configured client may forward readings 
 
 ## Candidate verification
 
-This preview builds on the reviewed alpha.16 candidate (`ad29224b0fd92e4a84e7c15f6ef602a0185d2c2c`) and adds four kernel recovery indicators from [PR #31](https://github.com/satyam-more/SysPilot/pull/31) (`83ae4ef09d0bf63ef78295a7f5e0b454d7aae205`). Independent QA added 53 fixture cases; 1490 fixture-only regression tests and 1361 targeted cases passed. The [white-box QA report](https://github.com/satyam-more/SysPilot/blob/12f326d2c42cca27345d86ad07c731345a496564/docs/diagnostic-qa.md) measures 100% executable-line and 94.12% conditional-bytecode branch-outcome coverage for recovery; all thirteen modules exceeded 80% in both. No live hardware, failure triggers, provider, standalone MCP or full app validation; full development agent excluded from this minimal archive.
+This cumulative preview is repackaged from the reviewed alpha.17 candidate (`315bffe85d8dbb66bfcb68325cfd29808b8584e6`), which builds on the reviewed alpha.16 candidate (`ad29224b0fd92e4a84e7c15f6ef602a0185d2c2c`) and adds four kernel recovery indicators from [PR #31](https://github.com/satyam-more/SysPilot/pull/31) (`83ae4ef09d0bf63ef78295a7f5e0b454d7aae205`). Independent QA added 53 fixture cases; 1490 fixture-only regression tests and 1361 targeted cases passed. The [white-box QA report](https://github.com/satyam-more/SysPilot/blob/12f326d2c42cca27345d86ad07c731345a496564/docs/diagnostic-qa.md) measures 100% executable-line and 94.12% conditional-bytecode branch-outcome coverage for recovery; all thirteen modules exceeded 80% in both. No live hardware, failure triggers, provider, standalone MCP or full app validation; full development agent excluded from this minimal archive.
 
 ## Team and license
 
