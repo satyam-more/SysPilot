@@ -48,6 +48,15 @@ def get_dentry_cache():
     return {"allocated": total, "unused": unused, "negative": negative}
 
 
+@_tool
+def get_aio_capacity():
+    """Report system-wide native asynchronous I/O event reservations and ceiling."""
+    return {
+        "reserved_events": _count(_read("/proc/sys/fs/aio-nr").strip()),
+        "max_events": _count(_read("/proc/sys/fs/aio-max-nr").strip()),
+    }
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

@@ -16,6 +16,10 @@ CASES = {
         {"/proc/sys/fs/dentry-state": b"128\t34\t45\t0\t12\t0\n"},
         dict(allocated=128, unused=34, negative=12),
     ),
+    "get_aio_capacity": (
+        {"/proc/sys/fs/aio-nr": b"10\n", "/proc/sys/fs/aio-max-nr": b"65536\n"},
+        dict(reserved_events=10, max_events=65536),
+    ),
 }
 
 
@@ -94,3 +98,13 @@ def test_limits(name, source):
 def test_bad_dentry(source, data):
     source.return_value = io.BytesIO(data)
     assert fs_accounting.get_dentry_cache() == {"status": "invalid_or_oversized"}
+
+
+def test_aio_missing_limit(source):
+    source.side_effect = [io.BytesIO(b"123"), FileNotFoundError("PRIVATE")]
+    assert fs_accounting.get_aio_capacity() == {"status": "unavailable"}
+
+
+def test_aio_zero(source):
+    source.side_effect = [io.BytesIO(b"0"), io.BytesIO(b"0")]
+    assert fs_accounting.get_aio_capacity() == {"status": "ok", "reserved_events": 0, "max_events": 0}

@@ -17,3 +17,6 @@ changes. Kernel response times are unbounded.
   `allocated`, `unused` and `negative` entries. Negative entries cache
   missing names. Older kernels may leave that field unused. These counts
   do not measure free disk space or identify individual files.
+- `get_aio_capacity` reports `reserved_events` and `max_events` from
+  fs/aio-nr and fs/aio-max-nr. Native Linux AIO context reservations
+  differ from active requests and exclude io_uring.
