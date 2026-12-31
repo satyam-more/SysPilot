@@ -90,6 +90,26 @@ def get_tcp_memory_pressure():
     })
 
 
+@_tool
+def get_softnet_backlog():
+    """Aggregate receive backlog drops and processing budget exhaustion across CPU rows."""
+    rows = _read("/proc/net/softnet_stat").splitlines()
+    if not rows:
+        raise OSError
+    processed = dropped = squeezed = 0
+    for row in rows:
+        fields = row.split()
+        if len(fields) < 3:
+            raise ValueError
+        for field in fields[:3]:
+            if not re.fullmatch(r"[0-9a-fA-F]{8}", field):
+                raise ValueError
+        processed += int(fields[0], 16)
+        dropped += int(fields[1], 16)
+        squeezed += int(fields[2], 16)
+    return {"processed": processed, "backlog_drops": dropped, "time_squeeze": squeezed}
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

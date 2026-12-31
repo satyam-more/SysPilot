@@ -24,3 +24,8 @@ applications or prove a specific cause. No addresses or names are emitted.
   Fragments and datagrams have different units. A ratio of failures to fragments is not a packet loss rate.
 - `get_tcp_memory_pressure` (/proc/net/netstat) returns `memory_pressure_events`, `receive_queue_drops`.
   A pressure event is not a duration. Queue drops need not coincide with pressure events.
+- `get_softnet_backlog` (/proc/net/softnet_stat) sums `processed`,
+  `backlog_drops` and `time_squeeze` across CPU rows. Time squeeze
+  counts processing budget or time exhaustion events. These per-CPU
+  counters can reflect the host and can wrap individually. Very large
+  systems may exceed the file size limit.

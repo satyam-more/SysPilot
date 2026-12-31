@@ -30,6 +30,11 @@ CASES = {
         {"/proc/net/netstat": b"TcpExt: TCPRcvQDrop PRIVATE TCPMemoryPressures\nTcpExt: 17 998 2\n"},
         dict(memory_pressure_events=2, receive_queue_drops=17),
     ),
+    "get_softnet_backlog": (
+        {"/proc/net/softnet_stat": b"000000a0 00000001 0000000B PRIVATE\n"
+                                   b"00000010 00000002 00000000 00000000\n"},
+        dict(processed=176, backlog_drops=3, time_squeeze=11),
+    ),
 }
 
 
@@ -118,3 +123,14 @@ def test_table_failures(name, fault, source):
     source.return_value = io.BytesIO(sample)
     status = "unavailable" if fault in ("missing", "partial") else "invalid_or_oversized"
     assert queues.TOOLS[name]() == {"status": status}
+
+
+@pytest.mark.parametrize("data", [b"PRIVATE", b"00000000 gg 00000000", b"1 2 3"])
+def test_bad_softnet(source, data):
+    source.return_value = io.BytesIO(data)
+    assert queues.get_softnet_backlog() == {"status": "invalid_or_oversized"}
+
+
+def test_empty_softnet(source):
+    source.return_value = io.BytesIO(b"")
+    assert queues.get_softnet_backlog() == {"status": "unavailable"}
