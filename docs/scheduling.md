@@ -16,3 +16,7 @@ alone cannot identify a cause.
 - `get_task_churn` reads /proc/stat (64 KiB) for cumulative
   `context_switches` and `tasks_created`, including threads.
   Divide changes by elapsed seconds to compare rates.
+- `get_cpu_steal` reads /proc/stat (64 KiB) for `steal_ticks` and
+  `total_ticks` across CPUs. The first eight fields already include
+  guest time. Compare changes over the same interval. Zero steal does
+  not rule out virtualization. I/O wait accounting can be imprecise.

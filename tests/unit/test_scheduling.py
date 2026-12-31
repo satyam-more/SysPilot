@@ -16,6 +16,10 @@ CASES = {
         {"/proc/stat": b"\nPRIVATE 3\nctxt 123\nprocesses 45\n"},
         dict(context_switches=123, tasks_created=45),
     ),
+    "get_cpu_steal": (
+        {"/proc/stat": b"cpu  1 2 3 4 5 6 7 8 1 2\ncpu0 99 0 0 0 0 0 0 0"},
+        dict(steal_ticks=8, total_ticks=36),
+    ),
 }
 
 
@@ -98,3 +102,9 @@ def test_invalid_churn(data, source):
 def test_missing_churn(source):
     source.return_value = io.BytesIO(b"ctxt 2")
     assert scheduling.get_task_churn() == {"status": "unavailable"}
+
+
+@pytest.mark.parametrize("data", [b"cpu0 1", b"cpu 1", b"cpu 1\ncpu 2"])
+def test_bad_cpu(data, source):
+    source.return_value = io.BytesIO(data)
+    assert scheduling.get_cpu_steal()["status"] != "ok"

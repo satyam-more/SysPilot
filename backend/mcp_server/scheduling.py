@@ -57,6 +57,19 @@ def get_task_churn():
     return result
 
 
+@_tool
+def get_cpu_steal():
+    """Cumulative virtual CPU steal ticks and total ticks without double-counting guest time."""
+    rows = [row.split() for row in _read("/proc/stat").splitlines() if row.startswith("cpu ")]
+    if not rows:
+        raise OSError
+    row, = rows
+    if len(row) < 9:
+        raise ValueError
+    ticks = [_count(value) for value in row[1:9]]
+    return {"steal_ticks": ticks[7], "total_ticks": sum(ticks)}
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
