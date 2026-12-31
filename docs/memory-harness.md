@@ -23,3 +23,15 @@ No live provider compatibility or real activity history was tested. System quest
 An optional context_hint.source restricts the request to filesystem, terminal, shell or browser. The server fills in omitted or null tool sources, rejects conflicting ones before lookup, and checks returned rows. Detail reads require an ID from prior evidence and use its source and permitted status in SQL. Time range and keywords are advisory.
 
 Duplicate IDs in one result fail the request. Across calls the same ID must retain identical projected fields, including during explicit refresh. Retry with a new question if evidence changes. Ollama receives prompt-based tool descriptions and tool-role history. A mock HTTP transport verifies serialization only. Model-specific interpretation remains unverified.
+
+## Independent review
+
+The first review of the memory harness found two failing synthetic adversarial scenarios: a model could broaden an explicit filesystem source filter to terminal, and conflicting duplicate event IDs could overwrite evidence. The corrected commit `167cc819f6d5f48b7aef4b0a7c8ff6c8b8e79442` passed all 25 independent cases, including the two regressions, omitted/wrong source, duplicate and cross-turn evidence, cancellation/timeout, sanitized failure, malformed tool input and an in-memory SQLite permitted-source lookup. In total, 143 targeted and 1,633 full fixture-only regression tests passed (one dependency deprecation warning).
+
+Reproduce the targeted white-box check using Python 3.12:
+
+```sh
+python scripts/check_memory_harness_coverage.py
+```
+
+Executable-line/conditional-bytecode outcome measurements: loop 196/197 (99.49%) and 140/144 (97.22%); registry 84/84 (100%) and 18/18 (100%); ask route 86/86 (100%) and 17/18 (94.44%). These metrics do not imply semantic answer correctness or successful live provider use. Real activity history and providers were not accessed. A pause cannot retract content already transmitted; a cancelled database thread can finish later.
