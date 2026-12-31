@@ -22,6 +22,10 @@ CASES = {
                            b"Udp: 998 17 0\n"},
         dict(receive_buffer_errors=17, send_buffer_errors=0),
     ),
+    "get_ipv4_reassembly": (
+        {"/proc/net/snmp": b"Ip: ReasmOKs ReasmFails PRIVATE ReasmReqds\nIp: 17 2 998 42\n"},
+        dict(fragments_received=42, datagrams_reassembled=17, reassembly_failures=2),
+    ),
 }
 
 

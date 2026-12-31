@@ -71,6 +71,16 @@ def get_udp_buffer_errors():
     })
 
 
+@_tool
+def get_ipv4_reassembly():
+    """Cumulative IPv4 fragment reassembly from the local kernel."""
+    return _table("/proc/net/snmp", "Ip:", {
+        "ReasmReqds": "fragments_received",
+        "ReasmOKs": "datagrams_reassembled",
+        "ReasmFails": "reassembly_failures",
+    })
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
