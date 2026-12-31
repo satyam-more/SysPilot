@@ -22,3 +22,5 @@ time guarantee. These indicators cannot establish malware or root cause.
   Reclaimable slab is not necessarily available immediately. A high reading alone does not establish a leak.
 - `get_hugepage_pool` (/proc/meminfo) returns `total_pages`, `free_pages`, `reserved_pages`, `surplus_pages`.
   Counts cover the default HugeTLB page size only. Reservations can overlap free pages. Transparent huge pages are separate.
+- `get_writeback_backlog` (/proc/meminfo) returns `dirty_kib`, `writeback_kib`.
+  Dirty memory awaits writeout and writeback is in progress. Normal bursts can raise both counters. One sample cannot diagnose a slow disk.

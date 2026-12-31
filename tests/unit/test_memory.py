@@ -28,6 +28,10 @@ CASES = {
         b"HugePages_Total: 17\nHugePages_Free: 5\nHugePages_Rsvd: 4\nHugePages_Surp: 1\n",
         dict(total_pages=17, free_pages=5, reserved_pages=4, surplus_pages=1),
     ),
+    "get_writeback_backlog": (
+        "/proc/meminfo", b"Dirty: 17 kB\nWriteback: 0 kB\n",
+        dict(dirty_kib=17, writeback_kib=0),
+    ),
 }
 
 

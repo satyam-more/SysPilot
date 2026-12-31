@@ -86,6 +86,15 @@ def get_hugepage_pool():
     }, [])
 
 
+@_tool
+def get_writeback_backlog():
+    """Pending memory writeback from Linux memory accounting."""
+    return _collect("/proc/meminfo", {
+        "Dirty:": "dirty_kib",
+        "Writeback:": "writeback_kib",
+    }, ["kB"])
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
