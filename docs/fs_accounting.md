@@ -1,0 +1,19 @@
+# Linux filesystem accounting
+
+From a Python 3.10+ checkout run
+`python -m backend.mcp_server.fs_accounting get_dentry_cache`.
+Substitute any registry name below. The standard-library CLI runs locally.
+Agent calls accept exactly `{}`. A configured agent may forward aggregates
+to a provider at a cost. No file scans, device access or settings changes.
+
+Exit 0 returns status ok and the listed integer counters. Exit 1 returns
+only status permission_denied, unavailable or invalid_or_oversized.
+Invalid usage exits 2. Each fixed procfs file is limited to 128 bytes
+unless specified, plus one overflow byte. Trusted mounts are assumed.
+Containers may see host-wide totals. Separate reads can race with
+changes. Kernel response times are unbounded.
+
+- `get_dentry_cache` reads the six fields in fs/dentry-state and reports
+  `allocated`, `unused` and `negative` entries. Negative entries cache
+  missing names. Older kernels may leave that field unused. These counts
+  do not measure free disk space or identify individual files.
