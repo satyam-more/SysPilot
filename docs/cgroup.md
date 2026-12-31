@@ -30,3 +30,7 @@ Invalid usage exits 2. No snapshot MCP or HTTP action changes.
 - `get_cgroup_cpu_set` counts `effective_cpus` from sorted, disjoint
   cpuset.cpus.effective ranges (4 KiB). Per-task affinity can be narrower.
   An empty list returns unavailable. No CPU identifiers are returned.
+- `get_cgroup_io_limits` returns `device_rows`, `bandwidth_limited`
+  and `iops_limited` from io.max (64 KiB). A device with finite limits
+  in either direction counts once per category and may appear in both.
+  An empty file means no listed local rows. No device identifiers are returned.

@@ -27,6 +27,12 @@ CASES = {
     "get_cgroup_cpu_set": (
         {"/sys/fs/cgroup/cpuset.cpus.effective": b"0-3,6,8-10\n"}, dict(effective_cpus=8),
     ),
+    "get_cgroup_io_limits": (
+        {"/sys/fs/cgroup/io.max": b"8:0 rbps=1024 wbps=max riops=9 wiops=max\n"
+                                  b"8:1 wiops=10 riops=max wbps=max rbps=max\n"
+                                  b"8:2 rbps=max wbps=max riops=max wiops=max\n"},
+        dict(device_rows=3, bandwidth_limited=1, iops_limited=2),
+    ),
 }
 
 
@@ -142,3 +148,20 @@ def test_bad_set(source, data):
 def test_empty_set(source):
     source.return_value = io.BytesIO(b"\n")
     assert cgroup.get_cgroup_cpu_set() == {"status": "unavailable"}
+
+
+@pytest.mark.parametrize("data", [
+    b"PRIVATE", b"8:1 rbps=max", b"8:1 rbps=1 rbps=2 riops=max wiops=max",
+    b"8:0 rbps=-1 wbps=max riops=max wiops=max",
+    b"8:0 rbps=9 wbps=max riops=max wiops=max\n" * 2,
+])
+def test_bad_io(source, data):
+    source.return_value = io.BytesIO(data)
+    assert cgroup.get_cgroup_io_limits() == {"status": "invalid_or_oversized"}
+
+
+def test_no_io_rows(source):
+    source.return_value = io.BytesIO(b"")
+    assert cgroup.get_cgroup_io_limits() == {
+        "status": "ok", "device_rows": 0, "bandwidth_limited": 0, "iops_limited": 0,
+    }

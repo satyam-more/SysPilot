@@ -92,6 +92,27 @@ def get_cgroup_cpu_set():
     return {"effective_cpus": total}
 
 
+@_tool
+def get_cgroup_io_limits():
+    """Count visible cgroup v2 device rows with finite bandwidth or IOPS limits."""
+    seen = set()
+    bandwidth = iops = 0
+    for line in _read("/sys/fs/cgroup/io.max", 65536).splitlines():
+        device, *fields = line.split()
+        if not re.fullmatch(r"(0|[1-9][0-9]{0,9}):(0|[1-9][0-9]{0,9})", device):
+            raise ValueError
+        if device in seen or len(fields) != 4:
+            raise ValueError
+        seen.add(device)
+        limits = dict(field.split("=", 1) for field in fields)
+        if limits.keys() != {"rbps", "wbps", "riops", "wiops"}:
+            raise ValueError
+        finite = {key for key, value in limits.items() if _maximum(value) is not None}
+        bandwidth += int(bool(finite & {"rbps", "wbps"}))
+        iops += int(bool(finite & {"riops", "wiops"}))
+    return {"device_rows": len(seen), "bandwidth_limited": bandwidth, "iops_limited": iops}
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
