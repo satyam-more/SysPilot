@@ -28,6 +28,7 @@ def fresh_db(tmp_path, monkeypatch):
     monkeypatch.setattr(db_mod, "_conn", None)
     init_db()
     # Reset privacy controller
+    monkeypatch.setattr("backend.privacy.controller._PRIVACY_FILE", tmp_path / "privacy_active")
     PrivacyController._reset()
     yield
     conn = db_mod._conn
@@ -149,3 +150,31 @@ class TestUpdateExcerpt:
         ev = ingest_event(make_event(content_excerpt="uniqueoldterm12345"))
         update_event_excerpt(ev.id, "completely different")
         assert len(search_events("uniqueoldterm12345")) == 0
+
+
+def test_rollback_releases_recording_lock():
+    from backend.memory import events
+    bad = make_event(file_path="sample", metadata={"invalid": object()})
+    with pytest.raises(TypeError):
+        events.ingest_event(bad)
+    assert events.ingest_event(make_event(file_path="sample", metadata={"ok": True}))
+
+
+def test_aborted_transaction_preserves_cancellation():
+    import asyncio
+    from backend.memory.events import _transaction
+    with pytest.raises(asyncio.CancelledError):
+        with _transaction() as txn:
+            txn.execute("ROLLBACK")
+            raise asyncio.CancelledError()
+    assert not get_connection().in_transaction
+
+
+def test_inner_ingest_cannot_commit_another_transaction():
+    import sqlite3
+    from backend.memory.events import _transaction
+    with _transaction() as txn:
+        with pytest.raises(sqlite3.OperationalError):
+            ingest_event(make_event())
+        assert txn.in_transaction
+    assert not txn.in_transaction

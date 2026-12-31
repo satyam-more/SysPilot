@@ -127,4 +127,6 @@ def list_enabled_browsers() -> list[dict]:
     from backend.collectors.browser_history import detect_browsers
 
     enabled = set(get_enabled_browser_names())
+    if not enabled:
+        return []
     return [b for b in detect_browsers() if b["name"] in enabled]

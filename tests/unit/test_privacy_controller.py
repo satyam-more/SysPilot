@@ -13,8 +13,9 @@ from backend.memory.models import EventCreate
 
 
 @pytest.fixture(autouse=True)
-def reset_controller():
+def reset_controller(tmp_path, monkeypatch):
     """Reset the singleton before each test."""
+    monkeypatch.setattr("backend.privacy.controller._PRIVACY_FILE", tmp_path / "privacy_active")
     PrivacyController._reset()
     yield
     # Clean up after test

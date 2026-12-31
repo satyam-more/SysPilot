@@ -12,7 +12,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from backend.api.loopback import loopback_guard, dev_token
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.api.auth import get_session_token, init_auth
@@ -28,7 +28,7 @@ from backend.collectors.browser_history import browser_collector
 
 from backend.database.db import init_db
 from backend.harness.providers import provider_registry
-from backend.privacy.controller import privacy_controller
+from backend.privacy.controller import PrivacyError, privacy_controller
 
 logging.basicConfig(
     level=logging.INFO,
@@ -56,13 +56,15 @@ async def lifespan(app: FastAPI):
     # halts on privacy activation, then start it (watches configured dirs).
     privacy_controller.register_collector(
         "filesystem",
-        stop_fn=filesystem_collector.stop,
+        stop_fn=filesystem_collector.suspend,
         status_fn=filesystem_collector.status,
+        start_fn=filesystem_collector.resume,
     )
     privacy_controller.register_collector(
         "browser",
-        stop_fn=browser_collector.stop,
+        stop_fn=browser_collector.suspend,
         status_fn=browser_collector.status,
+        start_fn=browser_collector.resume,
     )
     filesystem_collector.start()
     browser_collector.start()
@@ -84,6 +86,13 @@ app = FastAPI(
 
 app.middleware("http")(loopback_guard)
 app.get("/api/dev-token")(dev_token)
+
+@app.exception_handler(PrivacyError)
+async def privacy_failure(request, exc):
+    return JSONResponse(status_code=503, content={
+        "detail": "Recording blocked. Privacy transition failed. Check storage before restarting."
+    })
+
 
 # Register routers
 app.include_router(events_router)
