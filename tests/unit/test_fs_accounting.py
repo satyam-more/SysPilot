@@ -26,6 +26,10 @@ CASES = {
          "/proc/sys/fs/inotify/max_queued_events": b"16384\n"},
         dict(watches_per_user=8192, instances_per_user=128, events_per_instance=16384),
     ),
+    "get_quota_cache": (
+        {"/proc/sys/fs/quota/allocated_dquots": b"9", "/proc/sys/fs/quota/free_dquots": b"0"},
+        dict(allocated_records=9, free_records=0),
+    ),
 }
 
 
@@ -120,3 +124,8 @@ def test_aio_zero(source):
 def test_bad_queue(source, last):
     source.side_effect = [io.BytesIO(b"1"), io.BytesIO(b"2"), io.BytesIO(last)]
     assert fs_accounting.get_inotify_limits() == {"status": "invalid_or_oversized"}
+
+
+def test_quota_denied(source):
+    source.side_effect = [io.BytesIO(b"7"), PermissionError("PRIVATE")]
+    assert fs_accounting.get_quota_cache() == {"status": "permission_denied"}

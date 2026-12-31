@@ -23,3 +23,6 @@ changes. Kernel response times are unbounded.
 - `get_inotify_limits` reads fs/inotify limits for `watches_per_user`,
   `instances_per_user` and `events_per_instance`. The queue limit applies
   at instance creation. No current watch counts or watched paths are read.
+- `get_quota_cache` reads fs/quota counters for `allocated_records` and
+  `free_records`. These are kernel quota cache objects. They cannot show
+  remaining user space or whether quotas are enforced on any filesystem.

@@ -67,6 +67,15 @@ def get_inotify_limits():
     }
 
 
+@_tool
+def get_quota_cache():
+    """Count allocated and free kernel quota records without identifying accounts."""
+    return {
+        "allocated_records": _count(_read("/proc/sys/fs/quota/allocated_dquots").strip()),
+        "free_records": _count(_read("/proc/sys/fs/quota/free_dquots").strip()),
+    }
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
