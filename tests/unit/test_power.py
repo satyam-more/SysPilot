@@ -23,6 +23,10 @@ CASES = {
         {"/sys/module/pcie_aspm/parameters/policy": b"default performance [powersave] powersupersave \n"},
         dict(selected="powersave", options=4),
     ),
+    "get_usb_autosuspend": (
+        {"/sys/module/usbcore/parameters/autosuspend": b"2\n"},
+        dict(disabled_by_default=False, delay_seconds=2),
+    ),
 }
 
 
@@ -120,3 +124,22 @@ def test_unrecognized_disk_mode(source):
 def test_aspm_unknown(source):
     source.return_value = io.BytesIO(b"default [PRIVATE]")
     assert power.get_pcie_aspm_policy() == {"status": "invalid_or_oversized"}
+
+
+@pytest.mark.parametrize("raw", [b"-1", b"-7", b"-2147483648"])
+def test_negative_usb(raw, source):
+    source.return_value = io.BytesIO(raw)
+    assert power.get_usb_autosuspend() == {
+        "status": "ok", "disabled_by_default": True, "delay_seconds": None,
+    }
+
+
+@pytest.mark.parametrize("raw", [b"2147483648", b"-2147483649", b"PRIVATE", b"1 2"])
+def test_bad_usb(raw, source):
+    source.return_value = io.BytesIO(raw)
+    assert power.get_usb_autosuspend() == {"status": "invalid_or_oversized"}
+
+
+def test_zero_delay(source):
+    source.return_value = io.BytesIO(b"0")
+    assert power.get_usb_autosuspend()["delay_seconds"] == 0

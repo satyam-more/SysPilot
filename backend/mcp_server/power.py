@@ -1,6 +1,7 @@
 """Read-only Linux power policy checks. No caller-selected paths or commands."""
 import json
 import os
+import re
 import sys
 from functools import wraps
 
@@ -74,6 +75,18 @@ def get_pcie_aspm_policy():
     return _selection("/sys/module/pcie_aspm/parameters/policy", {
         "default", "performance", "powersave", "powersupersave",
     })
+
+
+@_tool
+def get_usb_autosuspend():
+    """Report the default USB autosuspend delay for newly detected devices."""
+    raw = _read("/sys/module/usbcore/parameters/autosuspend")
+    if not re.fullmatch(r"-?(0|[1-9][0-9]{0,9})", raw):
+        raise ValueError
+    seconds = int(raw)
+    if not -(2**31) <= seconds < 2**31:
+        raise ValueError
+    return {"disabled_by_default": seconds < 0, "delay_seconds": None if seconds < 0 else seconds}
 
 
 def main(argv):

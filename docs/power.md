@@ -21,3 +21,6 @@ Invalid usage exits 2. Settings cannot establish actual power savings.
   Other selections do not verify swap capacity or resume configuration.
 - `get_pcie_aspm_policy` returns the global `selected` ASPM policy and
   count of `options`. Actual link states depend on device and firmware.
+- `get_usb_autosuspend` returns `disabled_by_default` and `delay_seconds`
+  for newly detected USB devices. Negative defaults yield null delay.
+  Zero permits immediate autosuspend. Drivers may override the default.
