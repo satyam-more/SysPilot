@@ -82,6 +82,7 @@ def _assert_approved_host(url: str) -> None:
 
 class APIProvider(ModelProvider):
     def __init__(self, provider: str = "openai", model: str = "gpt-4o-mini", key_ref: str = ""):
+        self.attempts = 3
         self._provider = provider
         self._model = model
         self._key_ref = key_ref
@@ -113,7 +114,7 @@ class APIProvider(ModelProvider):
                 follow_redirects=False,
                 timeout=httpx.Timeout(30.0),
             ) as client:
-                for attempt in range(3):
+                for attempt in range(self.attempts):
                     try:
                         response = await client.post(
                             "/chat/completions",
@@ -121,6 +122,8 @@ class APIProvider(ModelProvider):
                             json=payload,
                         )
                     except httpx.TimeoutException as exc:
+                        if self.attempts == 1:
+                            raise ModelTimeoutError("Provider request timed out") from None
                         last_exc = ModelTimeoutError("Provider request timed out")
                         await asyncio.sleep(0.5 * (attempt + 1))
                         continue
@@ -130,6 +133,8 @@ class APIProvider(ModelProvider):
                         last_exc = ProviderUnavailableError(
                             f"Transient provider error {response.status_code}"
                         )
+                        if self.attempts == 1:
+                            raise last_exc
                         # Rate limits need a longer wait; honor Retry-After if sent.
                         if response.status_code == 429:
                             retry_after = response.headers.get("retry-after")

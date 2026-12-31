@@ -15,6 +15,8 @@ from datetime import datetime, timezone
 
 import psutil
 
+from backend.mcp_server import checked_read
+
 logger = logging.getLogger(__name__)
 
 # Commands that need a short timeout so a hung tool never blocks a tool call.
@@ -343,7 +345,7 @@ def get_battery() -> dict:
         result.update({
             "present": True,
             "percent": round(batt.percent, 1),
-            "plugged_in": bool(batt.power_plugged),
+            "plugged_in": batt.power_plugged,
         })
         if batt.secsleft is not None and batt.secsleft >= 0 and not batt.power_plugged:
             result["time_left_hours"] = round(batt.secsleft / 3600, 1)
@@ -364,7 +366,7 @@ def get_battery() -> dict:
             result["vendor"] = parsed["vendor"]
         # Health = full capacity / design capacity.
         try:
-            full = float(parsed.get("energy-full", "0").split()[0])
+            full = float(parsed.get("energy-full", "").split()[0])
             design = float(parsed.get("energy-full-design", "0").split()[0])
             if design > 0:
                 result["health_percent"] = round(full / design * 100, 1)
@@ -383,44 +385,8 @@ def get_battery() -> dict:
 # ---------------------------------------------------------------------------
 
 def get_connectivity() -> dict:
-    """
-    Status of radios/devices via rfkill: whether bluetooth and wifi are on,
-    off, or blocked. Read-only. Use for 'is my bluetooth/wifi on' questions.
-    """
-    result: dict = {"devices": []}
-    out = _run(["rfkill", "list"])
-    current: dict = {}
-    for line in out.splitlines():
-        if line and not line.startswith((" ", "\t")):
-            if current:
-                result["devices"].append(current)
-            # e.g. "0: hci0: Bluetooth"
-            parts = line.split(":", 2)
-            kind = parts[2].strip() if len(parts) > 2 else line
-            current = {"type": kind, "soft_blocked": None, "hard_blocked": None}
-        else:
-            low = line.lower()
-            if "soft blocked" in low:
-                current["soft_blocked"] = "yes" in low
-            elif "hard blocked" in low:
-                current["hard_blocked"] = "yes" in low
-    if current:
-        result["devices"].append(current)
+    return checked_read.radios()
 
-    # Friendly summary flags.
-    for d in result["devices"]:
-        kind = d["type"].lower()
-        on = d.get("soft_blocked") is False and d.get("hard_blocked") is False
-        if "bluetooth" in kind:
-            result["bluetooth_on"] = on
-        elif "wireless" in kind or "wlan" in kind or "wifi" in kind:
-            result["wifi_on"] = on
-    return result
-
-
-# ---------------------------------------------------------------------------
-# GPU
-# ---------------------------------------------------------------------------
 
 def get_gpu() -> dict:
     """
@@ -465,11 +431,15 @@ def get_network() -> dict:
     """Network: online status, active connections, local IP."""
     result: dict = {"online": False, "connections": [], "ip": None}
     # Active NetworkManager connections.
-    out = _run(["nmcli", "-t", "-f", "NAME,TYPE,DEVICE", "connection", "show", "--active"])
+    out = checked_read.read("connections")
+    if out is None:
+        return {"status": "unavailable"}
     for line in out.splitlines():
         if line.strip():
             parts = line.split(":")
-            result["connections"].append({"name": parts[0], "type": parts[1] if len(parts) > 1 else ""})
+            if len(parts) < 3:
+                return {"status": "invalid_or_oversized"}
+            result["connections"].append({"name": parts[0], "type": parts[1]})
     # Local IP.
     ipout = _run(["bash", "-c", "ip -4 addr show scope global | grep -m1 inet"])
     if ipout.strip():
@@ -516,7 +486,9 @@ def get_memory_details() -> dict:
 def get_temperatures_detail() -> dict:
     """All temperature sensor readings with a simple hot/ok verdict."""
     temps = _get_temperatures()
-    hottest = max(temps.values()) if temps else 0
+    if not temps:
+        return {"status": "unavailable"}
+    hottest = max(temps.values())
     verdict = "hot" if hottest >= 85 else ("warm" if hottest >= 70 else "normal")
     return {"temperatures": temps, "hottest_c": hottest, "verdict": verdict}
 
@@ -648,20 +620,11 @@ def get_top_cpu_processes(limit: int = 10) -> dict:
 
 
 def get_package_updates() -> dict:
-    """Count of available APT package updates (read-only)."""
-    out = _run(["bash", "-c", "apt list --upgradable 2>/dev/null | grep -c upgradable"])
-    try:
-        count = int(out.strip())
-    except ValueError:
-        count = 0
-    return {"updates_available": count}
+    return checked_read.updates()
 
 
 def get_kernel_errors() -> dict:
-    """Recent kernel errors/warnings from dmesg (read-only)."""
-    out = _run(["bash", "-c", "dmesg --level=err,warn 2>/dev/null | tail -15"])
-    lines = [ln for ln in out.splitlines() if ln.strip()]
-    return {"count": len(lines), "recent": lines[-10:]}
+    return checked_read.warnings()
 
 
 def get_fan_speed() -> dict:
