@@ -114,7 +114,7 @@ For a question like **“What's slowing down my computer?”**, open **Settings*
 The assistant can use diagnostic tools to inspect processes, memory, storage, networking and available sensors. Some readings depend on the hardware and installed Linux utilities. The backend also supports explicitly selected offline mode with local Ollama and `qwen2.5:3b`. A failed request never switches providers.
 
 - **System chat** sends your question, recent user messages, tool definitions and measurement availability to the selected model. Results are formatted locally. The separate memory assistant can send permitted activity excerpts. The snapshot button works independently of chat.
-- **System chat is read-only.** Chat can use 99 diagnostics. Recursive file scanning, command execution and file writes are disabled.
+- **System chat is read-only.** Chat can use 100 diagnostics, including a [CPU mitigation summary](docs/system-harness.md#cpu-mitigation-summary) in development. Recursive file scanning, command execution and file writes are disabled.
 - **Local storage** includes conversation history in browser storage and configuration, a SQLite database and a shell token under `~/.config/syspilot/`. Keys use the OS keyring when available and can fall back to process memory. See [Security](SECURITY.md) before sharing logs or connecting other software.
 
 ## Connect an MCP client

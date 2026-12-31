@@ -3,6 +3,7 @@ import math
 import re
 
 from backend.mcp_server.legacy_report import legacy
+from backend.mcp_server import cpu_mitigation
 
 # Generic fields are closed. Process labels have their own opt-in validation below.
 FIELDS = frozenset("""
@@ -135,6 +136,8 @@ def render(name, result, question, description):
     """Return local text and a separate availability bit for the planner."""
     if type(result) is not dict or "error" in result:
         raise ValueError
+    if name == "get_cpu_mitigation_status":
+        return cpu_mitigation.describe(result)
     status = result.get("status", "ok")
     if status in FAILURES:
         return description + " " + FAILURES[status], False
