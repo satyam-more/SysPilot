@@ -22,3 +22,5 @@ Before publishing, verify the archive manifest, digest, clean install and synthe
 - Alpha.9 candidate adds defensive policy CLI tools from PR #14. 80 independent cases, 575 mocked regression tests; policy 100% executable lines and 88.89% conditional-bytecode branches. No real system settings were inspected or changed; no provider or standalone MCP validation.
 
 - Alpha.10 candidate completes six batches of five tools with the reliability CLI from PR #16. 64 additional independent cases, 691 mocked regression tests; reliability 100% executable lines and 92% conditional-bytecode branches; all six modules exceed 80%. No live hardware, network, provider, standalone MCP or real system validation.
+
+- Alpha.11 candidate adds five memory accounting tools from PR #19. 70 new independent fixture cases, 796 fixture-only regression tests; 100% executable lines and 94.44% conditional-bytecode branches. No real system readings, live hardware or provider validation.
