@@ -1,11 +1,11 @@
 # Save one local Linux load report
 
-Available in the alpha.9 archive and development checkout.
+Available in the alpha.10 archive and development checkout.
 Choose an existing private working directory you own (mode 0700). In a foreground
 terminal there, run the script from a trusted extraction or checkout using its absolute location.
 
 ```bash
-python3.12 -ISB /path/to/SysPilot-local-0.1.0-alpha.9/scripts/save_report.py --save-load-here
+python3.12 -ISB /path/to/SysPilot-local-0.1.0-alpha.10/scripts/save_report.py --save-load-here
 ```
 
 The only destination is a fresh syspilot- directory with a random suffix under

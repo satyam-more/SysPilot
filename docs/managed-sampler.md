@@ -1,7 +1,7 @@
 # Stop a managed load sampler
 
-Development checkout only. From a trusted foreground Linux terminal in the
-repository root, use an ordinary account and a trusted Python 3.12 interpreter.
+From a trusted foreground Linux terminal in the extracted alpha.10 directory
+or repository root, use an ordinary account and a trusted Python 3.12 interpreter.
 
 ```sh
 python3.12 -ISB scripts/managed_sampler.py --sample-load
