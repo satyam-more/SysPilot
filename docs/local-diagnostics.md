@@ -1,6 +1,19 @@
-# SysPilot local diagnostics · v0.1.0-alpha.8
+# SysPilot local diagnostics · v0.1.0-alpha.9
 
-The [published Linux CLI prerelease](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.8) exposes 100 individual read-only diagnostics. It runs without a model, API key, server or tracking setup. It is a separate profile from the published alpha.7 snapshot, which keeps its existing CLI and two-tool stdio interface. Alpha.8 includes only the local diagnostics CLI. It excludes MCP, chat, actions and browser activity collection.
+This Linux package keeps the 100 read-only diagnostics from alpha.8. Two optional terminal scripts run separately. Only the confirmed load export can save a report. Neither script is registered as a diagnostic or available to an AI. No GUI, model, API key, tracking, HTTP or MCP server, shell executor or system repair is included.
+
+## Verify and extract
+
+Use a new empty directory containing only the trusted release archive and its corresponding SHA256SUMS. Compare the first digest with the independently trusted release digest before extraction. The first line covers the archive. The remaining lines cover its files. Checksums alone cannot authenticate the publisher.
+
+```sh
+head -n 1 SHA256SUMS | sha256sum --check --strict - &&
+tar -xzf SysPilot-local-0.1.0-alpha.9.tar.gz &&
+sha256sum --check --strict SHA256SUMS &&
+cd SysPilot-local-0.1.0-alpha.9
+```
+
+Stop if any check fails.
 
 ## Setup and examples
 
@@ -20,7 +33,25 @@ python3.12 -m venv .venv
 
 The only Python dependency is psutil. Pip may access a package index during installation. For an offline install with a compatible local wheel, add `--no-index --find-links /path/to/wheels` to the pip command. Listing tools needs only Python. No installation service or background task is added. To uninstall the extracted profile, discard its directory and the virtual environment created inside it.
 
-## Options
+## Optional foreground commands
+
+Use a regular account in a trusted foreground terminal. These commands use only Python's standard library. From the extracted root, replace 731 with a current PID you selected yourself.
+
+```sh
+python3.12 -ISB scripts/process_preview.py --preview-stop 731
+```
+
+[Process preview](process-preview.md) describes a hypothetical stop. It never signals, offers approval or certifies safety. A matching Linux procfs and pidfd support are required. Some targets are intentionally refused.
+
+For [load export](save-report.md), choose an existing owner-only directory (0700) on a trusted local filesystem. Its ancestors must have trusted ownership and no group or other write access. From that directory use the actual absolute path of the extracted script.
+
+```sh
+python3.12 -ISB /path/to/SysPilot-local-0.1.0-alpha.9/scripts/save_report.py --save-load-here
+```
+
+Check the displayed destination and exact bytes. Type CANCEL to decline or the fresh SAVE phrase within 30 seconds to create one 0600 load.txt inside a new 0700 directory. This saves only aggregate load and CPU affinity count. Linux O_TMPFILE, procfs linking and directory sync must work. On uncertain completion, inspect the destination before retrying. Saved reports persist independently of the installation.
+
+## Diagnostic options
 
 Use one exact name from `list` per invocation. Supply options after the name, at most once each.
 
@@ -43,4 +74,4 @@ Only the selected diagnostic runs. It may sample processes, local mounts, device
 
 Optional local utilities include systemctl, journalctl, systemd-analyze, upower, lspci, lsusb, sensors, lsblk, rfkill, nmcli, apt and dmesg. Utility stdout is capped at 1 MiB with a four-second read deadline per invocation. Kernel and filesystem calls have no guaranteed completion time. Missing permissions, hardware, utilities, local service buses and unsupported formats may cause unavailable or partial results. Do not elevate privileges. Mount sampling filters filesystem types and considers at most 256 partitions. Device and startup inventories are samples. Disk sizes do not imply SMART health. CPU mitigation totals cover ten kernel entries and do not prove overall security.
 
-The published archive passed a clean offline installation in one x86-64 Linux environment with Python 3.12.16 and a local psutil 7.2.2 wheel. The CLI listed 100 tools and returned CPU usage and uptime. CPU pressure was unavailable, so only its error handling was verified there. Synthetic tests cover all 100 reports. Hardware-specific checks and compatibility across distributions remain unverified.
+The earlier alpha.8 archive passed a clean offline installation in one x86-64 Linux environment with Python 3.12.16 and a local psutil 7.2.2 wheel. The CLI listed 100 tools and returned CPU usage and uptime. CPU pressure was unavailable, so only its error handling was verified there. Synthetic tests cover all 100 reports. Hardware-specific checks and compatibility across distributions remain unverified.
