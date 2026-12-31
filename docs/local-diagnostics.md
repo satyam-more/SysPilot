@@ -1,6 +1,6 @@
-# SysPilot local diagnostics · alpha.8 candidate
+# SysPilot local diagnostics · v0.1.0-alpha.8
 
-This Linux command-line preview exposes 100 individual read-only diagnostics. It runs without a model, API key, server or tracking setup. It is a separate profile from the published alpha.7 snapshot, which keeps its existing CLI and two-tool stdio interface. This candidate includes neither interface, chat, actions, browser activity collection nor MCP.
+The [published Linux CLI prerelease](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.8) exposes 100 individual read-only diagnostics. It runs without a model, API key, server or tracking setup. It is a separate profile from the published alpha.7 snapshot, which keeps its existing CLI and two-tool stdio interface. Alpha.8 includes only the local diagnostics CLI. It excludes MCP, chat, actions and browser activity collection.
 
 ## Setup and examples
 
@@ -43,4 +43,4 @@ Only the selected diagnostic runs. It may sample processes, local mounts, device
 
 Optional local utilities include systemctl, journalctl, systemd-analyze, upower, lspci, lsusb, sensors, lsblk, rfkill, nmcli, apt and dmesg. Utility stdout is capped at 1 MiB with a four-second read deadline per invocation. Kernel and filesystem calls have no guaranteed completion time. Missing permissions, hardware, utilities, local service buses and unsupported formats may cause unavailable or partial results. Do not elevate privileges. Mount sampling filters filesystem types and considers at most 256 partitions. Device and startup inventories are samples. Disk sizes do not imply SMART health. CPU mitigation totals cover ten kernel entries and do not prove overall security.
 
-This candidate has synthetic fixture coverage only. Real hardware, distro compatibility and a clean dependency installation still require independent validation.
+The published archive passed a clean offline installation in one x86-64 Linux environment with Python 3.12.16 and a local psutil 7.2.2 wheel. The CLI listed 100 tools and returned CPU usage and uptime. CPU pressure was unavailable, so only its error handling was verified there. Synthetic tests cover all 100 reports. Hardware-specific checks and compatibility across distributions remain unverified.

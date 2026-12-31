@@ -11,12 +11,12 @@ Run any of **100 read-only diagnostics** locally, one at a time. No AI model, AP
 Download [SysPilot-local-0.1.0-alpha.8.tar.gz](https://github.com/satyam-more/SysPilot/releases/download/v0.1.0-alpha.8/SysPilot-local-0.1.0-alpha.8.tar.gz) from the release assets. Use Linux with Python 3.12 and venv. From the download directory, run as a regular user. Stop if the checksum fails.
 
 ```bash
-echo '08731aca908a4048fa47d1888b1962e11a94ec29b557d7188a4e6fbe9039eb67  SysPilot-local-0.1.0-alpha.8.tar.gz' | sha256sum --check -
-tar -xzf SysPilot-local-0.1.0-alpha.8.tar.gz
-cd SysPilot-local-0.1.0-alpha.8
-python3.12 -m venv .venv
-.venv/bin/python -m pip install -r requirements-local.txt
-.venv/bin/python -m backend.local_diagnostics list
+echo '08731aca908a4048fa47d1888b1962e11a94ec29b557d7188a4e6fbe9039eb67  SysPilot-local-0.1.0-alpha.8.tar.gz' | sha256sum --check - &&
+tar -xzf SysPilot-local-0.1.0-alpha.8.tar.gz &&
+cd SysPilot-local-0.1.0-alpha.8 &&
+python3.12 -m venv .venv &&
+.venv/bin/python -m pip install -r requirements-local.txt &&
+.venv/bin/python -m backend.local_diagnostics list &&
 .venv/bin/python -m backend.local_diagnostics run get_cpu_info
 ```
 
@@ -28,7 +28,7 @@ The list contains 100 tool names. Pip may contact a package index to install psu
 
 The report ranks processes by resident memory in MiB and hides names by default. Append `--show-names` only if you want local labels. Keep that output private. High RAM use alone does not establish malware.
 
-See the [CLI options and limits](docs/local-diagnostics.md). Some tools require particular kernel features, devices or local utilities. Unavailable readings do not establish system health. Live hardware and distribution compatibility remain unverified.
+See the [CLI options and limits](docs/local-diagnostics.md). Some tools require particular kernel features, devices or local utilities. Unavailable readings do not establish system health. An offline install on one x86-64 Linux environment verified CPU usage and uptime. CPU pressure was unavailable there. Hardware-specific checks and other distributions remain unverified.
 
 **Need MCP?** The separate [alpha.7 snapshot release](https://github.com/satyam-more/SysPilot/releases/tag/v0.1.0-alpha.7) provides the optional [two-tool stdio profile](#connect-an-mcp-client). Alpha.8 contains the local CLI only. Hosted chat belongs to the development app and requires a configured provider, model and API key. Provider charges may apply.
 
