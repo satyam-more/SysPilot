@@ -18,3 +18,5 @@ time guarantee. These indicators cannot establish malware or root cause.
   Committed virtual memory can exceed the accounting limit under overcommit. These are not resident usage or guaranteed headroom.
 - `get_swap_activity` (/proc/vmstat) returns `pages_in`, `pages_out`.
   Compare two samples within a boot for traffic. These cumulative page counts omit page size and do not report current swap occupancy.
+- `get_slab_usage` (/proc/meminfo) returns `reclaimable_kib`, `unreclaimable_kib`.
+  Reclaimable slab is not necessarily available immediately. A high reading alone does not establish a leak.

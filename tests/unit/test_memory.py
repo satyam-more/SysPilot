@@ -19,6 +19,10 @@ CASES = {
     "get_swap_activity": (
         "/proc/vmstat", b"pswpin 17\npswpout 0\n", dict(pages_in=17, pages_out=0),
     ),
+    "get_slab_usage": (
+        "/proc/meminfo", b"SUnreclaim: 0 kB\nSReclaimable: 17 kB\n",
+        dict(reclaimable_kib=17, unreclaimable_kib=0),
+    ),
 }
 
 

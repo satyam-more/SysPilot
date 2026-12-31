@@ -66,6 +66,15 @@ def get_swap_activity():
     }, [])
 
 
+@_tool
+def get_slab_usage():
+    """Kernel slab allocation from Linux memory accounting."""
+    return _collect("/proc/meminfo", {
+        "SReclaimable:": "reclaimable_kib",
+        "SUnreclaim:": "unreclaimable_kib",
+    }, ["kB"])
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
