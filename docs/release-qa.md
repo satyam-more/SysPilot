@@ -24,3 +24,5 @@ Before publishing, verify the archive manifest, digest, clean install and synthe
 - Alpha.10 candidate completes six batches of five tools with the reliability CLI from PR #16. 64 additional independent cases, 691 mocked regression tests; reliability 100% executable lines and 92% conditional-bytecode branches; all six modules exceed 80%. No live hardware, network, provider, standalone MCP or real system validation.
 
 - Alpha.11 candidate adds five memory accounting tools from PR #19. 70 new independent fixture cases, 796 fixture-only regression tests; 100% executable lines and 94.44% conditional-bytecode branches. No real system readings, live hardware or provider validation.
+
+- Alpha.12 candidate adds five CPU scheduling tools from PR #21. 58 new independent fixture cases, 911 fixture-only regression tests; 100% executable lines and 97.06% conditional-bytecode branches. No live hardware or provider validation.
