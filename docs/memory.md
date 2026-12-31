@@ -16,3 +16,5 @@ time guarantee. These indicators cannot establish malware or root cause.
 
 - `get_memory_commit` (/proc/meminfo) returns `committed_kib`, `commit_limit_kib`.
   Committed virtual memory can exceed the accounting limit under overcommit. These are not resident usage or guaranteed headroom.
+- `get_swap_activity` (/proc/vmstat) returns `pages_in`, `pages_out`.
+  Compare two samples within a boot for traffic. These cumulative page counts omit page size and do not report current swap occupancy.

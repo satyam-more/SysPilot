@@ -57,6 +57,15 @@ def get_memory_commit():
     }, ["kB"])
 
 
+@_tool
+def get_swap_activity():
+    """Swap traffic from Linux cumulative page counters."""
+    return _collect("/proc/vmstat", {
+        "pswpin": "pages_in",
+        "pswpout": "pages_out",
+    }, [])
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)

@@ -16,6 +16,9 @@ CASES = {
         "/proc/meminfo", b"Committed_AS: 17 kB\nCommitLimit: 8 kB\n",
         dict(committed_kib=17, commit_limit_kib=8),
     ),
+    "get_swap_activity": (
+        "/proc/vmstat", b"pswpin 17\npswpout 0\n", dict(pages_in=17, pages_out=0),
+    ),
 }
 
 
