@@ -1,0 +1,19 @@
+# Activity lookup safeguards
+
+The browser sends activity questions to `POST /api/ask`. This route checks the browser session and privacy mode before entering the memory loop. The loop selects one configured provider for the request. Hosted providers can receive the question, hints, searches and permitted event fields including titles and excerpts. These may contain private text. Omitting separate path and metadata fields cannot sanitize the text itself.
+
+- Six model turns allow at most five reads. A second premature answer fails. Empty evidence gets a fixed no-match reply. Nonempty evidence does not guarantee an accurate answer.
+- Each turn accepts one native function call or standalone JSON (optionally fenced). Only list_events, search_events and get_event are available. A detail lookup requires an ID already returned to this request. Tool results are untrusted. A model can still choose an irrelevant search or repeat misleading text.
+- Each result forwards at most 64,000 characters of serialized rows before envelope overhead. The trace records tool names and counts. Failures return generic messages.
+- The loop waits up to 120 seconds overall, 60 per generation and five per database read. These are cooperative asyncio deadlines. Cancelling the wait cannot forcibly terminate an already running database thread or retract transmitted data. Privacy checks occur around generation and reads, not inside adapter retries.
+- Only a connection failure or connection timeout gets one additional generation attempt per turn at loop level. Provider adapters may retry internally. No tool execution is retried by the loop.
+
+## Offline checks
+
+Run `python -m pytest -o addopts= -q tests/unit/test_memory_harness.py` in the project test environment. The suite exercises the ASGI route and loop using synthetic events and model responses. For Python 3.12 white-box measurement use the monitoring logic in scripts/check_diagnostic_coverage.py with the target mapping below, the above test file and pytest_asyncio.plugin. Omit the diagnostic CLI runpy block. This measures executable lines and conditional bytecode outcomes.
+
+```python
+target = {str(root / "backend/harness" / f"{n}.py"): n for n in ("loop", "registry")}
+```
+
+No live provider compatibility or real activity history was tested. System questions use a separate /api/sys/ask path in mcp_server/sysagent.py. Its provider fallback, proposal handling and the full HTTP action-confirmation boundary require separate review. Keep full HTTP actions blocked from release.
