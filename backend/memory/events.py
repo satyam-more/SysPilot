@@ -30,12 +30,16 @@ def _transaction() -> Generator[sqlite3.Connection, None, None]:
     Rolls back automatically if an exception is raised.
     """
     conn = get_connection()
+    if conn.in_transaction:
+        raise sqlite3.OperationalError("Another transaction is active")
     conn.execute("BEGIN")
     try:
         yield conn
         conn.execute("COMMIT")
-    except Exception:
-        conn.execute("ROLLBACK")
+    except BaseException:
+        # Cancellation must also unwind before the recording lock is released.
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
         raise
 
 
@@ -53,11 +57,10 @@ def ingest_event(event: EventCreate) -> Event | None:
     from backend.privacy.controller import PrivacyController
 
     # Authoritative gate — get the current singleton instance.
-    privacy_controller = PrivacyController()
-    if not privacy_controller.is_recording_permitted(event.source):
-        logger.debug("Event from %r dropped — privacy mode active.", event.source)
-        return None
+    return PrivacyController().record(_record, event)
 
+
+def _record(event: EventCreate) -> Event:
     row = Event(
         id=str(uuid.uuid4()),
         timestamp=datetime.now(timezone.utc),

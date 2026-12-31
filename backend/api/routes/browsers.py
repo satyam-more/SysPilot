@@ -7,9 +7,10 @@ excluded domains, and view collector status.
 All mutable endpoints require browser auth (Origin + session token).
 """
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from backend.privacy.controller import PrivacyController, lifecycle
 from backend.api.auth import validate_browser_request
 from backend.collectors import tracking_config
 from backend.collectors.browser_history import browser_collector, detect_browsers
@@ -43,12 +44,15 @@ def get_status(
 
 
 @router.post("/enabled")
+@lifecycle
 def set_enabled(
     body: EnabledBrowsersRequest,
     request: Request,
     _auth: None = Depends(validate_browser_request),
 ) -> dict:
     """Set the list of enabled browser names and reload the collector."""
+    if not PrivacyController().is_recording_permitted():
+        raise HTTPException(409, "Resume before configuring tracking")
     # Only persist names that are actually detected.
     detected_names = {b["name"] for b in detect_browsers()}
     valid = [n for n in body.names if n in detected_names]

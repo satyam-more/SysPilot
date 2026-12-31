@@ -24,6 +24,7 @@ from backend.collectors.tracking_config import (
     get_excluded_folders,
     list_watched_directories,
 )
+from backend.privacy.controller import PrivacyController, lifecycle
 from backend.memory.events import ingest_event
 from backend.memory.models import EventCreate
 
@@ -68,6 +69,9 @@ class _Handler(FileSystemEventHandler):
         return False
 
     def _emit(self, path: str, event_type: str) -> None:
+        PrivacyController().record(self._record, path, event_type)
+
+    def _record(self, path: str, event_type: str) -> None:
         if self._should_skip(path):
             return
         if self._debounced(path):
@@ -105,11 +109,18 @@ class FilesystemCollector:
     def __init__(self) -> None:
         self._observer: Observer | None = None
         self._handler = _Handler()
+        self._requested = True
         self._running = False
 
+    @lifecycle
     def start(self) -> None:
         """Start watching all configured directories. Safe to call repeatedly."""
-        if self._running:
+        self._requested = True
+        self.resume()
+
+    @lifecycle
+    def resume(self) -> None:
+        if not self._requested or self._running or not PrivacyController().can_configure():
             return
         dirs = list_watched_directories()
         if not dirs:
@@ -134,15 +145,25 @@ class FilesystemCollector:
         self._running = True
         logger.info("Filesystem collector started on %d director(ies).", watched)
 
+    @lifecycle
     def stop(self) -> None:
+        self._requested = False
+        self.suspend()
+
+    @lifecycle
+    def suspend(self) -> None:
         """Stop the observer. Used by the privacy controller."""
         if self._observer is not None:
             self._observer.stop()
-            self._observer.join(timeout=5.0)
+            if self._observer.is_alive():
+                self._observer.join(timeout=5.0)
+                if self._observer.is_alive():
+                    raise RuntimeError("Observer did not stop")
             self._observer = None
         self._running = False
         logger.info("Filesystem collector stopped.")
 
+    @lifecycle
     def restart(self) -> None:
         """Reload the watched-directory list (call after config changes)."""
         self.stop()

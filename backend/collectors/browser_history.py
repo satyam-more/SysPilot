@@ -4,9 +4,8 @@ Browser-history collector (plugin-style, no browser extension).
 Reads the local history SQLite file of Chromium-based browsers and Firefox,
 records new page visits as events, and polls periodically for new ones.
 
-Because browsers lock the live history file, we copy it to a temp file before
-reading. Only NEW visits (since the last recorded timestamp) are ingested, so
-re-polling does not duplicate events.
+Use read-only SQLite queries scoped to the current recording session.
+Busy or inaccessible histories are skipped. Never copy full private histories.
 
 Domain exclusions let the user keep private sites (banking, etc.) out.
 Privacy mode is enforced by ingest_event(); the collector also registers
@@ -14,9 +13,7 @@ stop/status callbacks so polling halts on privacy activation.
 """
 
 import logging
-import shutil
 import sqlite3
-import tempfile
 import threading
 import time
 from datetime import datetime, timezone
@@ -24,6 +21,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from backend.collectors import tracking_config
+from backend.privacy.controller import PrivacyController, lifecycle
 from backend.memory.events import ingest_event
 from backend.memory.models import EventCreate
 
@@ -52,6 +50,12 @@ def detect_browsers() -> list[dict]:
     Return a list of installed browsers found on this machine.
     Each entry: {"name": str, "path": str, "kind": "chromium"|"firefox"}.
     """
+    gate = PrivacyController()
+    with gate.recording:
+        return _detect() if gate.can_configure() else []
+
+
+def _detect():
     found: list[dict] = []
 
     for name, rel in _CHROMIUM_BROWSERS.items():
@@ -138,9 +142,9 @@ def _is_excluded(url: str, excluded_domains: list[str]) -> bool:
     return False
 
 
-def _read_chromium_visits(db_copy: str, since_ts: int) -> list[tuple]:
+def _read_chromium_visits(uri: str, since_ts: int) -> list[tuple]:
     """Return (url, title, last_visit_webkit_ts) rows newer than since_ts."""
-    conn = sqlite3.connect(db_copy)
+    conn = sqlite3.connect(uri, uri=True, timeout=0.25)
     try:
         rows = conn.execute(
             "SELECT url, title, last_visit_time FROM urls "
@@ -152,8 +156,8 @@ def _read_chromium_visits(db_copy: str, since_ts: int) -> list[tuple]:
     return rows
 
 
-def _read_firefox_visits(db_copy: str, since_ts: int) -> list[tuple]:
-    conn = sqlite3.connect(db_copy)
+def _read_firefox_visits(uri: str, since_ts: int) -> list[tuple]:
+    conn = sqlite3.connect(uri, uri=True, timeout=0.25)
     try:
         rows = conn.execute(
             "SELECT p.url, p.title, p.last_visit_date FROM moz_places p "
@@ -170,12 +174,17 @@ class BrowserHistoryCollector:
     def __init__(self) -> None:
         self._thread: threading.Thread | None = None
         self._stop_event = threading.Event()
+        self._requested = True
         self._running = False
         # Per-browser high-water mark of the last visit timestamp we recorded.
+        self._started_us = time.time_ns() // 1000
         self._last_ts: dict[str, int] = {}
 
     def _poll_once(self) -> int:
         """Poll all enabled browsers once. Returns number of events recorded."""
+        return PrivacyController().record(self._collect) or 0
+
+    def _collect(self) -> int:
         enabled = tracking_config.list_enabled_browsers()
         excluded = tracking_config.get_excluded_domains()
         recorded = 0
@@ -188,33 +197,27 @@ class BrowserHistoryCollector:
             if not src.is_file():
                 continue
 
-            since = self._last_ts.get(name, self._default_since(kind))
+            since = max(self._last_ts.get(name, 0), self._default_since(kind))
 
-            # Copy the locked DB to a temp file before reading.
-            tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
-            tmp_path = tmp.name
-            tmp.close()
             try:
-                shutil.copy2(src, tmp_path)
+                uri = src.as_uri() + "?mode=ro"
                 if kind == "chromium":
-                    rows = _read_chromium_visits(tmp_path, since)
+                    rows = _read_chromium_visits(uri, since)
                     ts_to_dt = _chromium_ts_to_dt
                 else:
-                    rows = _read_firefox_visits(tmp_path, since)
+                    rows = _read_firefox_visits(uri, since)
                     ts_to_dt = _firefox_ts_to_dt
-            except (sqlite3.Error, OSError) as exc:
-                logger.warning("Could not read %s history: %s", name, exc)
+            except (sqlite3.Error, OSError, ValueError):
+                logger.warning("Browser history unavailable.")
                 continue
-            finally:
-                try:
-                    Path(tmp_path).unlink()
-                except OSError:
-                    pass
 
+            upper = time.time_ns() // 1000 + (11644473600000000 if kind == "chromium" else 0)
             max_ts = since
             seen_titles: set[str] = set()
             for url, title, raw_ts in rows:
-                if raw_ts and raw_ts > max_ts:
+                if type(raw_ts) is not int or not since < raw_ts <= upper:
+                    continue
+                if raw_ts > max_ts:
                     max_ts = raw_ts
                 if _is_excluded(url, excluded):
                     continue
@@ -225,7 +228,7 @@ class BrowserHistoryCollector:
                     continue
                 seen_titles.add(norm_title)
                 try:
-                    visited = ts_to_dt(raw_ts) if raw_ts else datetime.now(timezone.utc)
+                    visited = ts_to_dt(raw_ts)
                     event = EventCreate(
                         source="browser",
                         event_type="page_visited",
@@ -244,12 +247,8 @@ class BrowserHistoryCollector:
         return recorded
 
     def _default_since(self, kind: str) -> int:
-        """On first run, only record visits from the last 7 days (avoid a flood)."""
-        now = datetime.now(timezone.utc).timestamp()
-        seven_days_ago = now - 7 * 86400
-        if kind == "chromium":
-            return int((seven_days_ago + 11644473600) * 1_000_000)
-        return int(seven_days_ago * 1_000_000)
+        floor = max(PrivacyController().since_us, self._started_us)
+        return floor + (11644473600000000 if kind == "chromium" else 0)
 
     def _loop(self) -> None:
         while not self._stop_event.is_set():
@@ -261,26 +260,43 @@ class BrowserHistoryCollector:
                 logger.warning("Browser poll failed: %s", exc)
             self._stop_event.wait(_POLL_INTERVAL)
 
+    @lifecycle
     def start(self) -> None:
-        if self._running:
+        self._requested = True
+        self.resume()
+
+    @lifecycle
+    def resume(self) -> None:
+        if not self._requested or self._running or not PrivacyController().can_configure():
             return
         if not tracking_config.list_enabled_browsers():
             logger.info("Browser collector: no browsers enabled.")
             return
+        self._started_us = time.time_ns() // 1000
         self._stop_event.clear()
         self._thread = threading.Thread(target=self._loop, daemon=True)
         self._thread.start()
         self._running = True
         logger.info("Browser history collector started.")
 
+    @lifecycle
     def stop(self) -> None:
+        self._requested = False
+        self.suspend()
+
+    @lifecycle
+    def suspend(self) -> None:
         self._stop_event.set()
         if self._thread is not None:
-            self._thread.join(timeout=3.0)
+            if self._thread.is_alive():
+                self._thread.join(timeout=3.0)
+                if self._thread.is_alive():
+                    raise RuntimeError("Browser collector did not stop")
             self._thread = None
         self._running = False
         logger.info("Browser history collector stopped.")
 
+    @lifecycle
     def restart(self) -> None:
         self.stop()
         self.start()

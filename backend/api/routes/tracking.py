@@ -13,6 +13,7 @@ import os
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from backend.privacy.controller import PrivacyController, lifecycle
 from backend.api.auth import validate_browser_request
 from backend.collectors import tracking_config
 from backend.collectors.filesystem import filesystem_collector
@@ -44,12 +45,15 @@ def get_status(
 
 
 @router.post("/directories")
+@lifecycle
 def add_directory(
     body: WatchedDirRequest,
     request: Request,
     _auth: None = Depends(validate_browser_request),
 ) -> dict:
     """Add a directory to watch. Must be an existing directory."""
+    if not PrivacyController().is_recording_permitted():
+        raise HTTPException(409, "Resume before configuring tracking")
     path = os.path.expanduser(body.path.strip())
     if not os.path.isdir(path):
         raise HTTPException(status_code=400, detail="Path is not an existing directory")

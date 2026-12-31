@@ -11,7 +11,7 @@ All mutable endpoints require browser auth (Origin + session token).
 from fastapi import APIRouter, Depends, Request
 
 from backend.api.auth import validate_browser_request
-from backend.privacy.controller import privacy_controller
+from backend.privacy.controller import PrivacyController
 
 router = APIRouter(prefix="/api/privacy", tags=["privacy"])
 
@@ -22,26 +22,15 @@ def pause(
     _auth: None = Depends(validate_browser_request),
 ) -> dict:
     """Activate privacy mode. Drops all subsequent ingestion until resumed."""
-    result = privacy_controller.activate_privacy()
-    return result
+    return PrivacyController().activate_privacy()
 
 
 @router.post("/resume")
-def resume(
-    request: Request,
-    _auth: None = Depends(validate_browser_request),
-) -> dict:
-    """Resume normal recording and restart collectors that were stopped."""
-    privacy_controller.deactivate_privacy()
-    # Restart collectors that were stopped on pause.
-    from backend.collectors.filesystem import filesystem_collector
-    from backend.collectors.browser_history import browser_collector
-    filesystem_collector.start()
-    browser_collector.start()
+def resume(_auth: None = Depends(validate_browser_request)) -> dict:
+    PrivacyController().deactivate_privacy()
     return {"state": "active"}
 
 
 @router.get("/status")
-def status() -> dict:
-    """Return current privacy state and per-collector acknowledgment."""
-    return privacy_controller.get_status()
+def status(_auth: None = Depends(validate_browser_request)) -> dict:
+    return PrivacyController().get_status()
