@@ -120,6 +120,17 @@ def search_events(
     return [_row_to_event(r) for r in rows]
 
 
+def get_permitted_event(event_id: str, *, source: str | None = None) -> Event | None:
+    """Restrict memory harness refreshes at the database boundary."""
+    sql = "SELECT * FROM events WHERE id = ? AND privacy_status = 'permitted'"
+    params = [event_id]
+    if source is not None:
+        sql += " AND source = ?"
+        params.append(source)
+    row = get_connection().execute(sql, params).fetchone()
+    return _row_to_event(row) if row else None
+
+
 def get_event(event_id: str) -> Event | None:
     """Fetch a single event by id. Returns None if not found."""
     conn = get_connection()

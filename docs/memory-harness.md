@@ -17,3 +17,9 @@ target = {str(root / "backend/harness" / f"{n}.py"): n for n in ("loop", "regist
 ```
 
 No live provider compatibility or real activity history was tested. System questions use a separate /api/sys/ask path in mcp_server/sysagent.py. Its provider fallback, proposal handling and the full HTTP action-confirmation boundary require separate review. Keep full HTTP actions blocked from release.
+
+## Source and identity checks
+
+An optional context_hint.source restricts the request to filesystem, terminal, shell or browser. The server fills in omitted or null tool sources, rejects conflicting ones before lookup, and checks returned rows. Detail reads require an ID from prior evidence and use its source and permitted status in SQL. Time range and keywords are advisory.
+
+Duplicate IDs in one result fail the request. Across calls the same ID must retain identical projected fields, including during explicit refresh. Retry with a new question if evidence changes. Ollama receives prompt-based tool descriptions and tool-role history. A mock HTTP transport verifies serialization only. Model-specific interpretation remains unverified.

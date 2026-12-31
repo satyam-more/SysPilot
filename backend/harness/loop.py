@@ -17,7 +17,7 @@ from typing import Any
 import httpx
 
 from backend.harness.providers import provider_registry
-from backend.harness.registry import get_tool, tool_schemas_for_model
+from backend.harness.registry import Source, get_tool, tool_schemas_for_model
 from backend.memory.models import Event
 from backend.privacy.controller import privacy_controller
 
@@ -167,7 +167,7 @@ def _execute(name, args):
     return get_tool(name).execute(args)
 
 
-def _project(name, args, result):
+def _project(name, args, result, evidence):
     if "error" in result:
         raise ValueError
     events = [result["event"]] if name == "get_event" else result["events"]
@@ -175,6 +175,7 @@ def _project(name, args, result):
     if type(events) is not list or len(events) > limit:
         raise ValueError
     rows = []
+    seen_ids = set()
     size = 0
     for event in events:
         if event["privacy_status"] != "permitted":
@@ -187,9 +188,15 @@ def _project(name, args, result):
             raise ValueError
         if name == "get_event" and row["id"] != args["event_id"]:
             raise ValueError
+        if args.get("source") is not None and row["source"] != args["source"]:
+            raise ValueError
+        key = row["id"]
+        if key in seen_ids or (key in evidence and evidence[key] != row):
+            raise ValueError
+        seen_ids.add(key)
         size += len(json.dumps(row))
         if size > 64000:
-            break
+            continue
         rows.append(row)
     if events and not rows:
         raise ValueError
@@ -197,7 +204,7 @@ def _project(name, args, result):
     return rows, json.dumps(payload)
 
 
-async def _run(question, hint):
+async def _run(question, hint, source):
     _check_privacy()
     provider = provider_registry.get_active_provider()
     messages = [{"role": "system", "content": _build_system_prompt()}]
@@ -240,8 +247,15 @@ async def _run(question, hint):
         name, args, call_id = turn
         if iteration == MAX_ITERATIONS:
             break
-        if name == "get_event" and args.get("event_id") not in evidence:
-            raise ValueError
+        if source is not None:
+            if args.get("source") not in (None, source):
+                raise ValueError
+            args = {**args, "source": source}
+        if name == "get_event":
+            prior = evidence.get(args.get("event_id"))
+            if prior is None or args.get("source") not in (None, prior["source"]):
+                raise ValueError
+            args = {**args, "source": prior["source"]}
         # OpenAI-compatible history requires a matching ID even for textual JSON.
         if call_id is None and "choices" in response:
             call_id = f"memory_{iteration}"
@@ -251,7 +265,7 @@ async def _run(question, hint):
             seen.add(call_id)
         result = await asyncio.wait_for(asyncio.to_thread(_execute, name, args), TOOL_TIMEOUT)
         _check_privacy()
-        rows, payload = _project(name, args, result)
+        rows, payload = _project(name, args, result, evidence)
         evidence.update((row["id"], row) for row in rows)
         log.append({"tool": name, "count": len(rows)})
         if call_id:
@@ -267,10 +281,12 @@ async def _run(question, hint):
     raise ValueError
 
 
-async def run_agent_loop(user_question: str, context_hint: str | None = None) -> dict[str, Any]:
+async def run_agent_loop(
+    user_question: str, context_hint: str | None = None, *, source: Source | None = None,
+) -> dict[str, Any]:
     """One provider per question. Propagate cancellation, never expose exception text."""
     try:
-        return await asyncio.wait_for(_run(user_question, context_hint), REQUEST_TIMEOUT)
+        return await asyncio.wait_for(_run(user_question, context_hint, source), REQUEST_TIMEOUT)
     except TimeoutError:
         raise RuntimeError("Activity lookup timed out.") from None
     except Exception:

@@ -38,14 +38,14 @@ def harness(monkeypatch):
     return provider.generate
 
 
-async def request(headers=None):
+async def request(headers=None, omit=False, **hint):
     app = FastAPI()
     app.include_router(ask.router)
     if headers is None:
         headers = {"Origin": "http://localhost:8000", "X-Session-Token": auth.get_session_token()}
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://fixture") as client:
         return await client.post("/api/ask", headers=headers, json={
-            "question": "What happened?", "context_hint": {"keywords": ["example"]},
+            "question": "What happened?", "context_hint": {"keywords": ["example"], **hint} if hint or not omit else None,
         })
 
 
@@ -302,3 +302,113 @@ async def test_hosted_text_call_history(harness):
     assert (await request()).status_code == 200
     assistant, result = harness.await_args.kwargs["messages"][-2:]
     assert assistant["tool_calls"][0]["id"] == result["tool_call_id"] == "memory_1"
+
+
+@pytest.mark.parametrize("source", ["all", "", "terminal ", ["shell"], 42])
+async def test_invalid_source(harness, source):
+    assert (await request(source=source)).status_code == 422
+    harness.assert_not_awaited()
+
+
+@pytest.mark.parametrize("name, args", [
+    ("list_events", {}), ("search_events", {"query": "x"}), ("get_event", {"event_id": "e1"}),
+])
+@pytest.mark.parametrize("given", [{}, {"source": None}, {"source": "terminal"}, {"source": "shell"}])
+async def test_enforced_source(harness, name, args, given):
+    prefix = [call()] if name == "get_event" else []
+    harness.side_effect = [*prefix, call(name, {**args, **given}, "second"), text()]
+    response = await request(source="terminal", time_range="recent")
+    lookup = getattr(registry, name)
+    if given.get("source") == "shell":
+        assert response.status_code == 500
+        lookup.assert_not_called()
+    else:
+        assert response.status_code == 200
+        assert lookup.call_args.kwargs["source"] == "terminal"
+        assert "advisory" in harness.await_args.kwargs["messages"][1]["content"]
+
+
+@pytest.mark.parametrize("change", [{"source": "browser"}, {"privacy_status": "redacted"}])
+@pytest.mark.parametrize("detail", [True, False])
+async def test_filter_projection(harness, detail, change):
+    bad = registry.get_event.return_value.model_copy(update={**change, "title": PRIVATE})
+    if detail:
+        registry.get_event.return_value = bad
+    else:
+        registry.list_events.return_value = [bad]
+    harness.side_effect = [call(), call("get_event", {"event_id": "e1"}, "next"), text()]
+    response = await request(source="terminal")
+    assert response.status_code == 500 and PRIVATE not in response.text
+    assert harness.await_count == 1 + detail
+    assert PRIVATE not in json.dumps(harness.await_args.kwargs["messages"])
+
+
+@pytest.mark.parametrize("where", ["same", "later", "refresh"])
+async def test_conflicting_records(harness, where):
+    event = registry.get_event.return_value
+    other = event.model_copy(update={"title": PRIVATE})
+    second = call(cid="next")
+    if where == "same":
+        registry.list_events.return_value = [event, other]
+    elif where == "later":
+        registry.list_events.side_effect = [[event], [other]]
+    else:
+        registry.get_event.return_value = other
+        second = call("get_event", {"event_id": event.id}, "next")
+    harness.side_effect = [call(), second, text()]
+    assert (await request()).status_code == 500
+    assert harness.await_count == (1 if where == "same" else 2)
+    assert PRIVATE not in json.dumps(harness.await_args.kwargs["messages"])
+
+
+@pytest.mark.parametrize("scope", [None, "terminal", "filesystem"])
+async def test_sql_scope(harness, monkeypatch, scope):
+    import sqlite3
+    from backend.memory import search
+
+    db = sqlite3.connect(":memory:")
+    try:
+        db.execute("CREATE TABLE events(id TEXT, source TEXT, privacy_status TEXT)")
+        db.executemany("INSERT INTO events VALUES (?,?,?)", [
+            ("e1", "terminal", "permitted"), ("e2", "terminal", "redacted"),
+        ])
+        monkeypatch.setattr(search, "get_connection", lambda: db)
+        monkeypatch.setattr(search, "_row_to_event", lambda row: row[0])
+        expected = None if scope == "filesystem" else "e1"
+        assert search.get_permitted_event("e1", source=scope) == expected
+        assert search.get_permitted_event("e2", source=scope) is None
+    finally:
+        db.close()
+
+
+async def test_ollama_transport(harness, monkeypatch):
+    from backend.harness.providers.ollama_provider import OllamaProvider
+
+    sent = []
+
+    def handle(req):
+        assert req.method == "POST" and str(req.url) == "http://localhost:11434/api/chat"
+        sent.append(json.loads(req.content))
+        reply = text('{"tool":"list_events","input":{}}') if len(sent) == 1 else text()
+        return httpx.Response(200, json=reply)
+
+    client = httpx.AsyncClient
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: client(transport=httpx.MockTransport(handle), **kw))
+    loop.provider_registry.get_active_provider.return_value = OllamaProvider("fixture")
+    result = await loop.run_agent_loop("fixture", source="terminal")
+    assert result["answer"] == "Based on the event."
+    first, second = sent
+    assert "tools" not in first and "list_events" in first["messages"][0]["content"]
+    assert first["stream"] is False and first["model"] == "fixture"
+    assistant, tool = second["messages"][-2:]
+    assert json.loads(assistant["content"])["input"] == {"source": "terminal"}
+    assert tool["role"] == "tool" and tool["tool_name"] == "list_events"
+    assert json.loads(tool["content"])["events"][0]["id"] == "e1"
+    assert PRIVATE not in json.dumps(sent)
+
+
+@pytest.mark.parametrize("args", [{"omit": True}, {"keywords": []}])
+async def test_no_context(harness, args):
+    harness.side_effect = [call(), text()]
+    assert (await request(**args)).status_code == 200
+    assert harness.await_args.kwargs["messages"][1]["content"] == "What happened?"

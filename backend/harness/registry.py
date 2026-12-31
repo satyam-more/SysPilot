@@ -15,7 +15,7 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from backend.memory.search import get_event, list_events, search_events
+from backend.memory.search import get_permitted_event as get_event, list_events, search_events
 
 
 # ---------------------------------------------------------------------------
@@ -45,6 +45,7 @@ class SearchEventsInput(_Input):
 
 
 class GetEventInput(_Input):
+    source: Optional[Source] = None
     event_id: str = Field(min_length=1, max_length=64)
 
 
@@ -96,7 +97,7 @@ class GetEventTool:
 
     def execute(self, raw_input: dict[str, Any]) -> dict:
         inp = self.input_schema.model_validate(raw_input)
-        event = get_event(inp.event_id)
+        event = get_event(inp.event_id, source=inp.source)
         if event is None or event.privacy_status != "permitted":
             return {"error": "Event not found", "event_id": inp.event_id}
         return {"event": event.model_dump(mode="json", include=_FIELDS)}
