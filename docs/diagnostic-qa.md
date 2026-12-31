@@ -1,6 +1,6 @@
 # Independent diagnostic quality gate
 
-Run `python scripts/check_diagnostic_coverage.py` from a Python 3.12 development environment with the repository's test dependencies. This runs the twelve read-only diagnostic modules and independent network, storage, policy, reliability, memory, scheduling, cgroup, queue, power and filesystem accounting cases with guarded external operations and mocked collectors. It fails below 80% measured executable-line or conditional-bytecode branch-outcome coverage for any diagnostic module. The branch metric counts both outcomes of conditional jumps and `FOR_ITER` instructions using Python's `sys.monitoring`; it is not a coverage.py report and does not guarantee every exception path or runtime behavior was exercised.
+Run `python scripts/check_diagnostic_coverage.py` from a Python 3.12 development environment with the repository's test dependencies. This runs the thirteen read-only diagnostic modules and independent network, storage, policy, reliability, memory, scheduling, cgroup, queue, power, filesystem accounting and recovery cases with guarded external operations and mocked collectors. It fails below 80% measured executable-line or conditional-bytecode branch-outcome coverage for any diagnostic module. The branch metric counts both outcomes of conditional jumps and `FOR_ITER` instructions using Python's `sys.monitoring`; it is not a coverage.py report and does not guarantee every exception path or runtime behavior was exercised.
 
 | Module | Executable lines | Conditional branch outcomes |
 |---|---:|---:|
@@ -16,6 +16,7 @@ Run `python scripts/check_diagnostic_coverage.py` from a Python 3.12 development
 | Passive network queues | 89/89 (100.00%) | 44/46 (95.65%) |
 | Power policies | 81/81 (100.00%) | 46/48 (95.83%) |
 | Filesystem accounting | 75/75 (100.00%) | 30/32 (93.75%) |
+| Kernel recovery indicators | 71/71 (100.00%) | 32/34 (94.12%) |
 
 562 targeted mocked tests passed, including 57 independent network, 62 independent storage, 80 independent policy, and 64 independent reliability QA cases; 691 mocked full-suite tests passed. Earlier batches also passed 95 independent performance and 90 independent hardware assertions. Source review and output-redaction checks were performed. These measurements apply to the six new diagnostic modules at PR #16's reviewed head `87de887ca479e42db9a2debad5fd829f479c4b2d`, not the entire repository. Real hardware, live network/provider calls, standalone MCP transport and production integration remain unverified.
 
@@ -42,3 +43,7 @@ At reviewed head `87996831e7cdbe36b13c9a51d524ef53ef15f1de`, 61 independent fixt
 ## Batch 12 QA
 
 At reviewed head `63418fe932e5ed89e7a3c4cce80682c1e89017a0`, 60 independent fixture cases checked five filesystem accounting tools, including fixed paths, byte bounds/flags and output fields, uint64 limits, invalid/missing or duplicate fields, permission and timeout failure, privacy and input rejection. 1258 targeted guarded tests and 1387 full fixture-only regression tests passed (one dependency warning). All twelve modules exceed 80% for both metrics. No user file scanning, live hardware, provider or full app validation.
+
+## Batch 13 and 100-diagnostic milestone
+
+At reviewed head `83ae4ef09d0bf63ef78295a7f5e0b454d7aae205`, 53 independent fixture cases (including a registry assertion) checked four recovery indicators: hung-task timeout, watchdog configuration, panic restart policy, and crash-kernel loaded status. 1361 targeted guarded tests and 1490 full fixture-only regression tests passed, with one dependency deprecation warning. Recovery coverage reached 71/71 executable lines and 32/34 conditional bytecode outcomes (94.12%). All thirteen modules exceed 80% for both metrics; this is not a coverage claim for the entire application. Static registry inspection confirmed 39 original entries, 64 distinct new read-only names across 13 modules without collisions, and 103 total entries. Excluding exactly propose_file_write, propose_action, and generate_fix_guide yields 100 diagnostics in the full development system agent; the 64 new checks have standalone CLI entry points. The separate snapshot MCP remains two tools, full HTTP MCP unchanged and its action approval gate remains a release blocker. The public alpha.5 archive excludes the full agent and most subsequent tools. No live host settings, crash images, failure triggers, hardware or model/provider behavior were tested.

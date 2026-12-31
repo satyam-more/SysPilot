@@ -33,9 +33,9 @@ The alpha.5 archive also includes five new local Linux performance checks (CPU, 
 
 For the optional MCP check, run `.venv/bin/python scripts/check_mcp.py --snapshot` in the same directory. Expect a successful ping and two tools. The [preview README](https://github.com/satyam-more/SysPilot/blob/v0.1.0-alpha.5/README.md) covers client setup and limitations.
 
-## Expanded read-only diagnostics in development
+## 100-diagnostic milestone in development
 
-The development branch includes 30 additional local Linux diagnostic tools, implemented and independently reviewed in six five-tool batches. They take no caller-selected commands or paths and return bounded aggregate reports. The latest downloadable preview linked above has different release scope; additional batches are staged as separate release candidates.
+The full development system-agent registry now contains **100 distinct diagnostic tools** (103 total entries including two action proposal tools and one fix guide). This includes 64 additional standalone read-only checks implemented in thirteen batches, including the final four kernel recovery indicators. The new checks take no caller-selected commands or paths and return bounded aggregate reports. The downloadable alpha.5 preview above is narrower; subsequent batches are being staged as separate release candidates and have not been published. The two-tool read-only snapshot MCP has not expanded to 100 tools.
 
 | Batch | Scope | Reviewed commits |
 |---|---|---|
@@ -45,8 +45,15 @@ The development branch includes 30 additional local Linux diagnostic tools, impl
 | 4 | [Storage and RAID indicators](docs/storage.md) | [Five commits](https://github.com/satyam-more/SysPilot/pull/12/commits) |
 | 5 | [Defensive security policy indicators](docs/policy.md) | [Five commits](https://github.com/satyam-more/SysPilot/pull/14/commits) |
 | 6 | [System reliability indicators](docs/reliability.md) | [Five commits](https://github.com/satyam-more/SysPilot/pull/16/commits) |
+| 7 | [Memory accounting and paging](docs/memory.md) | [Five commits](https://github.com/satyam-more/SysPilot/pull/19/commits) |
+| 8 | [CPU scheduling](docs/scheduling.md) | [Five commits](https://github.com/satyam-more/SysPilot/pull/21/commits) |
+| 9 | [Cgroup v2 limits](docs/cgroup.md) | [Five commits](https://github.com/satyam-more/SysPilot/pull/23/commits) |
+| 10 | [Passive network queue counters](docs/queues.md) | [Five commits](https://github.com/satyam-more/SysPilot/pull/25/commits) |
+| 11 | [Power policy indicators](docs/power.md) | [Five commits](https://github.com/satyam-more/SysPilot/pull/27/commits) |
+| 12 | [Filesystem accounting](docs/fs_accounting.md) | [Five commits](https://github.com/satyam-more/SysPilot/pull/29/commits) |
+| 13 | [Kernel recovery indicators](docs/recovery.md) | [Four commits](https://github.com/satyam-more/SysPilot/pull/31/commits) |
 
-All six new modules exceed 80% measured executable-line and conditional-bytecode branch-outcome coverage; 691 mocked regression tests passed. See [white-box QA report](docs/diagnostic-qa.md) for exact percentages, test methodology and limitations. Live hardware/provider behavior remains unverified. The full system agent is not part of the minimal release. The read-only snapshot MCP remains two tools. Keep actual policy/process outputs private; configured clients may forward results to a provider.
+All thirteen new modules exceed 80% measured executable-line and conditional-bytecode branch-outcome coverage; 1,490 fixture-only regression tests and 1,361 targeted guarded tests passed. The measurements apply to these thirteen modules, not the entire application. See [white-box QA report](docs/diagnostic-qa.md) for exact percentages, test methodology and limitations. Live hardware/provider behavior remains unverified. The full system agent is not part of the minimal release. The read-only snapshot MCP remains two tools. Keep actual policy/process outputs private; configured clients may forward results to a provider.
 
 ## Development browser app
 
