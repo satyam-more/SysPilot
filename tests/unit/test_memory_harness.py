@@ -394,12 +394,12 @@ async def test_ollama_transport(harness, monkeypatch):
 
     client = httpx.AsyncClient
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: client(transport=httpx.MockTransport(handle), **kw))
-    loop.provider_registry.get_active_provider.return_value = OllamaProvider("fixture")
+    loop.provider_registry.get_active_provider.return_value = OllamaProvider()
     result = await loop.run_agent_loop("fixture", source="terminal")
     assert result["answer"] == "Based on the event."
     first, second = sent
     assert "tools" not in first and "list_events" in first["messages"][0]["content"]
-    assert first["stream"] is False and first["model"] == "fixture"
+    assert first["stream"] is False and first["model"] == "qwen2.5:3b"
     assistant, tool = second["messages"][-2:]
     assert json.loads(assistant["content"])["input"] == {"source": "terminal"}
     assert tool["role"] == "tool" and tool["tool_name"] == "list_events"

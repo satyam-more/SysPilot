@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 from backend.api.auth import validate_browser_request
 from backend.harness.providers import provider_registry
+from backend.harness.providers.transport import InvalidAPIKeyError
 
 logger = logging.getLogger(__name__)
 
@@ -68,8 +69,8 @@ def set_mode(
     """Switch between offline and API mode."""
     try:
         provider_registry.set_mode(body.mode)  # type: ignore
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Cannot select provider mode") from None
     return {"status": "ok", "mode": body.mode}
 
 
@@ -82,8 +83,10 @@ def save_api_key(
     """Save an API key. Returns masked key — never the full key."""
     try:
         result = provider_registry.set_api_config(body.provider, body.model, body.key)
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc))
+    except (ValueError, InvalidAPIKeyError):
+        raise HTTPException(status_code=400, detail="Invalid provider settings") from None
+    except Exception:
+        raise HTTPException(status_code=500, detail="Could not save provider settings") from None
     return result
 
 

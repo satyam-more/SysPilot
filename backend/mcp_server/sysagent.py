@@ -4,7 +4,6 @@ import json
 import re
 
 from backend.harness.providers import provider_registry
-from backend.harness.providers.api_provider import APIProvider
 from backend.mcp_server import agent_tools
 from backend.mcp_server.system_report import render
 
@@ -96,12 +95,9 @@ def _reply(answer, trace, turns):
 
 
 async def _run(question, history):
-    revision = provider_registry.selection_revision()
+    revision, provider = provider_registry.capture_selection()
     if not revision:
         return _reply("Use Check this computer or select a model in Settings.", [], 0)
-    provider = provider_registry.get_active_provider()
-    if isinstance(provider, APIProvider):
-        provider.attempts = 1
     schemas = [t for t in agent_tools.tool_schemas() if t["function"]["name"] not in EXCLUDED]
     catalog = [f["name"] + " " + ",".join(f["parameters"]["properties"])
                for f in (s["function"] for s in schemas)]

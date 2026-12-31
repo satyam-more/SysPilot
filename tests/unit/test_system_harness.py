@@ -235,7 +235,7 @@ async def test_wire(monkeypatch, model, kind):
 
     monkeypatch.setattr(httpx, "AsyncClient", factory)
     monkeypatch.setattr(api, "get_key", Mock(return_value="fixture"))
-    pr.get_active_provider.return_value = api.APIProvider(key_ref="fixture") if hosted else OllamaProvider()
+    pr.get_active_provider.return_value = api.APIProvider(key_ref="openai_key") if hosted else OllamaProvider()
     result = await agent.run_system_agent("q")
     assert PRIVATE not in json.dumps(bodies) and "Invented" not in result["answer"]
     if kind in {"429", "timeout"}:
@@ -255,7 +255,7 @@ async def test_wire(monkeypatch, model, kind):
 async def test_reload(monkeypatch, saved, key, expected):
     conn = Mock()
     conn.execute.return_value.fetchone.return_value = None if saved is None else {
-        "persistent": saved, "provider_name": "openai", "key_ref": "fixture",
+        "persistent": saved, "provider_name": "openai", "key_ref": "openai_key", "model": "gpt-4o-mini",
     }
     for field in ("_current_mode", "_selection_revision", "_api_config"):
         monkeypatch.setattr(pr, field, getattr(pr, field))
@@ -291,8 +291,8 @@ async def test_real_wrappers_only_with_stubs(monkeypatch):
 
 
 @pytest.mark.parametrize("failure", ["timeout", "500", "429", "integer", "date", "missing"])
-async def test_adapter_default_retry_bound(monkeypatch, failure):
-    """The separate memory workflow retains its retry policy. No network or delays."""
+async def test_adapter_never_replays(monkeypatch, failure):
+    """All workflows use one attempt. No network or delays."""
     requests = []
     client = httpx.AsyncClient
 
@@ -306,10 +306,10 @@ async def test_adapter_default_retry_bound(monkeypatch, failure):
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: client(transport=httpx.MockTransport(reply), **kw))
     monkeypatch.setattr(asyncio, "sleep", AsyncMock())
     monkeypatch.setattr(api, "get_key", Mock(return_value="fixture"))
-    provider = api.APIProvider(key_ref="" if failure == "missing" else "fixture")
+    provider = api.APIProvider(key_ref="" if failure == "missing" else "openai_key")
     with pytest.raises((api.InvalidAPIKeyError, api.ModelTimeoutError, api.ProviderUnavailableError)):
         await provider.generate([])
-    assert len(requests) == (0 if failure == "missing" else 3)
+    assert len(requests) == (0 if failure == "missing" else 1)
 
 
 @pytest.mark.parametrize("provider,key", [(None, None), ("unknown", "fixture"), ("openai", "")])
@@ -322,13 +322,13 @@ async def test_invalid_saved_provider(monkeypatch, provider, key):
     }
     monkeypatch.setattr(pr, "get_connection", lambda: conn)
     monkeypatch.setattr(pr, "key_is_configured", Mock(return_value=False))
-    monkeypatch.setattr(pr, "save_key", Mock(return_value=Mock(key_ref="fixture")))
+    monkeypatch.setattr(pr, "save_key", Mock(return_value=Mock(key_ref="groq_key")))
     monkeypatch.setattr(pr, "mask_key", lambda key: "masked")
     pr._load_config()
     assert not pr.selection_revision()
     with pytest.raises(ValueError):
         pr.set_mode("api")
-    pr.set_api_config("groq", "fixture", "fixture")
+    pr.set_api_config("groq", "openai/gpt-oss-20b", "fixture")
     assert isinstance(pr.get_active_provider(), api.APIProvider)
     pr.key_is_configured.return_value = True
     pr.set_mode("api")
@@ -339,7 +339,7 @@ async def test_invalid_saved_provider(monkeypatch, provider, key):
 async def test_local_transport_failure_never_falls_back(monkeypatch, model, suppressed):
     from unittest.mock import MagicMock
     context = MagicMock()
-    context.__aenter__.return_value.post = AsyncMock(side_effect=httpx.ConnectError(PRIVATE))
+    context.__aenter__.return_value.stream = Mock(side_effect=httpx.ConnectError(PRIVATE))
     context.__aexit__.return_value = suppressed
     monkeypatch.setattr(httpx, "AsyncClient", Mock(return_value=context))
     monkeypatch.setattr(api, "get_key", Mock(side_effect=AssertionError))
@@ -347,7 +347,7 @@ async def test_local_transport_failure_never_falls_back(monkeypatch, model, supp
     answer = await agent.run_system_agent("q")
     assert PRIVATE not in json.dumps(answer) and not answer["tool_calls"]
     pr.get_active_provider.assert_called_once()
-    context.__aenter__.return_value.post.assert_awaited_once()
+    context.__aenter__.return_value.stream.assert_called_once()
     api.get_key.assert_not_called()
     tools.execute.assert_not_called()
 

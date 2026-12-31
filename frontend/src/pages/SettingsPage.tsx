@@ -52,23 +52,23 @@ function ModelModeSection({
   status: ModelStatus | null;
   onUpdate: () => void;
 }) {
-  const connected = status?.key_configured ?? false;
+  const hosted = status?.mode === "api" && status.key_configured;
 
   return (
     <div className="card">
       <h2>AI Model</h2>
       <p style={{ marginBottom: 14, color: "var(--text-muted)" }}>
         System snapshots run locally without a key. For chat, connect Groq or
-        OpenAI. The provider can receive your questions, recent conversation
-        and diagnostic results. Provider fees may apply.
+        OpenAI. System chat sends questions, recent user messages and measurement
+        availability. The memory assistant can send activity excerpts. Provider fees may apply.
       </p>
 
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span className={`status-badge ${connected ? "online" : "offline"}`}>
+        <span className={`status-badge ${hosted ? "online" : "offline"}`}>
           <span className="status-dot" />
-          {connected ? "Ready" : "No cloud key"}
+          {hosted ? "API mode" : status?.model ? "Offline mode" : "No model selected"}
         </span>
-        {status?.model && connected && (
+        {status?.model && (
           <span style={{ color: "var(--text-muted)", fontSize: 13 }}>
             Model: {status.model}
           </span>
@@ -106,18 +106,8 @@ function ApiKeySection({
     try {
       const resp = await modelAPI.saveApiKey(provider, model, key);
       setKey("");
-      setMessage({ type: "success", text: `Key saved (${resp.data.masked_key}). Testing connection…` });
+      setMessage({ type: "success", text: `Key saved (${resp.data.masked_key}). Use Test Connection to verify it.` });
       await onUpdate();
-      try {
-        const test = await modelAPI.testConnection();
-        setMessage(
-          test.data.success
-            ? { type: "success", text: `Connected to ${test.data.model}. API mode is active.` }
-            : { type: "error", text: test.data.error ?? "Key saved but connection test failed." }
-        );
-      } catch {
-        /* status refresh already done */
-      }
     } catch (err: any) {
       setMessage({ type: "error", text: err.response?.data?.detail ?? "Failed to save key." });
     } finally {
@@ -217,7 +207,7 @@ function ApiKeySection({
               placeholder={provider === "groq" ? "gsk_..." : "sk-..."}
             />
           </div>
-          <p className="key-disclosure">Saving a key sends a connection test to the selected provider.</p>
+          <p className="key-disclosure">Saving a key activates API mode. Test Connection contacts the provider. Chat may incur charges.</p>
           <div className="form-actions">
             <button className="btn-primary" disabled={saving || !key.trim()} onClick={saveKey}>
               {saving ? "Saving..." : "Save Key"}

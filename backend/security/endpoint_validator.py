@@ -5,9 +5,8 @@ Validates that a URL is safe to use as a provider API endpoint.
 Blocks HTTP, private IP ranges, local hostnames, and credentials in URL.
 Never resolves DNS — operates on the literal hostname/IP only.
 
-Custom endpoints are not supported in the first release. The only URL
-that passes both validate_provider_url() and _assert_approved_host() is
-the hardcoded _TRUSTED_BASE_URL constant in api_provider.py.
+The hosted adapter separately pins each supported provider to its exact URL.
+Custom endpoints are not supported.
 """
 
 import ipaddress
