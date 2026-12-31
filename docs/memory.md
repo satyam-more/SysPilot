@@ -1,0 +1,18 @@
+# Memory accounting and paging
+
+From the development checkout with Python 3.10+, run
+`python -m backend.mcp_server.memory get_memory_commit`.
+Substitute any registry name below. The local CLI uses the standard library.
+System agent calls take exactly `{}` and may forward aggregates to a
+configured provider at a cost. No new snapshot MCP or HTTP action tools.
+
+Exit 0 returns JSON with `status` set to `ok` and the listed integer fields.
+Linux meminfo kB values are KiB. Exit 1 returns only `status` with
+`permission_denied`, `unavailable` (including missing counters) or
+`invalid_or_oversized`. Invalid usage exits 2. Each call reads one fixed
+procfs file up to 64 KiB plus one overflow byte. Requires trusted Linux
+mounts. Views can reflect host totals in containers. No kernel response
+time guarantee. These indicators cannot establish malware or root cause.
+
+- `get_memory_commit` (/proc/meminfo) returns `committed_kib`, `commit_limit_kib`.
+  Committed virtual memory can exceed the accounting limit under overcommit. These are not resident usage or guaranteed headroom.
