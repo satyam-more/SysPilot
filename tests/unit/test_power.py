@@ -27,6 +27,9 @@ CASES = {
         {"/sys/module/usbcore/parameters/autosuspend": b"2\n"},
         dict(disabled_by_default=False, delay_seconds=2),
     ),
+    "get_cpu_idle_governor": (
+        {"/sys/devices/system/cpu/cpuidle/current_governor_ro": b"teo\n"}, dict(governor="teo"),
+    ),
 }
 
 
@@ -143,3 +146,11 @@ def test_bad_usb(raw, source):
 def test_zero_delay(source):
     source.return_value = io.BytesIO(b"0")
     assert power.get_usb_autosuspend()["delay_seconds"] == 0
+
+
+@pytest.mark.parametrize("raw,status", [
+    (b"none", "unavailable"), (b"PRIVATE", "invalid_or_oversized"), (b"menu", "ok"),
+])
+def test_governors(raw, status, source):
+    source.return_value = io.BytesIO(raw)
+    assert power.get_cpu_idle_governor()["status"] == status

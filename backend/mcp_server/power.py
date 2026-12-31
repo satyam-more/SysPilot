@@ -89,6 +89,17 @@ def get_usb_autosuspend():
     return {"disabled_by_default": seconds < 0, "delay_seconds": None if seconds < 0 else seconds}
 
 
+@_tool
+def get_cpu_idle_governor():
+    """Report the CPU idle state selection governor from a fixed set."""
+    governor = _read("/sys/devices/system/cpu/cpuidle/current_governor_ro")
+    if governor == "none":
+        raise OSError
+    if governor not in {"menu", "teo", "ladder", "haltpoll"}:
+        raise ValueError
+    return {"governor": governor}
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] not in TOOLS:
         print("Choose one of " + ", ".join(TOOLS), file=sys.stderr)
